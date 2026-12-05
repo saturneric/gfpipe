@@ -38,8 +38,10 @@ permissions:
 
 env:
   GF_REPO: saturneric/GpgFrontend
-  # zig cross-compiles the Linux builds.
+  # zig cross-compiles the Linux builds. Change the checksum with the version:
+  # the "x86_64-linux" shasum in https://ziglang.org/download/index.json.
   ZIG_VERSION: "0.17.1"
+  ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
 
 jobs:
   resolve:
@@ -145,10 +147,36 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+      # zig from a community mirror, as ziglang.org asks of CI, and from
+      # ziglang.org only if none answers; the pinned checksum makes any source
+      # safe to use.
+      - name: Install zig
+        run: |
+          file="zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+          mirrors=$(curl -sSfL --retry 3 https://ziglang.org/download/community-mirrors.txt | shuf || true)
+          for base in $mirrors https://ziglang.org/download/$ZIG_VERSION; do
+            if curl -sSfL --retry 2 --max-time 300 -o "$RUNNER_TEMP/$file" "$base/$file?source=github-actions" &&
+              echo "$ZIG_SHA256  $RUNNER_TEMP/$file" | sha256sum -c --status; then
+              echo "zig $ZIG_VERSION from $base"
+              break
+            fi
+            echo "::warning::no usable zig from $base"
+            rm -f "$RUNNER_TEMP/$file"
+          done
+          test -f "$RUNNER_TEMP/$file" || { echo "::error::could not download zig $ZIG_VERSION"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/zig"
+          tar -xJf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/zig" --strip-components=1
+          echo "$RUNNER_TEMP/zig" >>"$GITHUB_PATH"
+          echo "ZIG_GLOBAL_CACHE_DIR=$GITHUB_WORKSPACE/.zig-cache" >>"$GITHUB_ENV"
+
+      # zig's own build cache: the C/C++ runtimes it builds for each target.
+      # In the workspace, as runner.temp names the host's path, not the
+      # container's.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: ${{ env.ZIG_VERSION }}
-          cache-key: ${{ env.LEG }}
+          path: .zig-cache
+          key: zig-${{ env.LEG }}-${{ env.ZIG_VERSION }}-${{ github.run_id }}
+          restore-keys: zig-${{ env.LEG }}-${{ env.ZIG_VERSION }}-
 
       - name: Prepare
         run: |
