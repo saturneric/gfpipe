@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Build gfpipe for every platform and publish it as a GitHub release.
+#
+#   schedule           a new GpgFrontend release tag vX.Y.Z (that has gfpipe)
+#                      and no release vX.Y.Z here yet -> release vX.Y.Z;
+#                      otherwise, if GpgFrontend main moved -> nightly
+#   workflow_dispatch  any GpgFrontend ref; publish none, nightly or release
+#   push, pull_request build only, publish nothing
+#
+# The nightly is one rolling prerelease under the tag "nightly", replaced each
+# time. Its notes hold "GpgFrontend commit: <sha>", which tells the next
+# scheduled run whether main has moved.
+
+name: release
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      gf_ref:
+        description: GpgFrontend branch, tag or commit
+        type: string
+        default: main
+      publish:
+        description: What to publish
+        type: choice
+        options: [none, nightly, release]
+        default: none
+  push:
+    branches: [main]
+  pull_request:
+
+# Builds of a branch or pull request replace each other; publishing runs queue
+# and are never cancelled halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  GF_REPO: saturneric/GpgFrontend
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      gf_ref: ${{ steps.plan.outputs.gf_ref }}
+      mode: ${{ steps.plan.outputs.mode }}
+    steps:
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          IN_REF: ${{ inputs.gf_ref }}
+          IN_PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          gf_url="https://github.com/$GF_REPO.git"
+          case "$EVENT" in
+            workflow_dispatch)
+              gf_ref="${IN_REF:-main}"
+              mode="${IN_PUBLISH:-none}"
+              ;;
+            schedule)
+              mode=skip
+              gf_ref=main
+              # The newest release tag, if it has gfpipe and was not released
+              # here yet.
+              tag="$(git ls-remote --tags --refs "$gf_url" 'v*' | sed 's#.*refs/tags/##' |
+                grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)"
+              if [[ -n "$tag" ]] &&
+                gh api "repos/$GF_REPO/contents/src/pipe/main.cpp?ref=$tag" --silent 2>/dev/null &&
+                ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                mode=release
+                gf_ref="$tag"
+              else
+                head="$(git ls-remote "$gf_url" refs/heads/main | cut -f1)"
+                built="$(gh release view nightly -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null |
+                  sed -n 's/^GpgFrontend commit: *\([0-9a-f]\{40\}\).*/\1/p' | head -n1 || true)"
+                echo "GpgFrontend main: $head, last nightly: ${built:-none}"
+                [[ "$head" == "$built" ]] || mode=nightly
+              fi
+              ;;
+            *)
+              gf_ref=main
+              mode=none
+              ;;
+          esac
+          echo "gf_ref=$gf_ref mode=$mode"
+          echo "gf_ref=$gf_ref" >>"$GITHUB_OUTPUT"
+          echo "mode=$mode" >>"$GITHUB_OUTPUT"
+          echo "**GpgFrontend ref:** \`$gf_ref\`, **publish:** $mode" >>"$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.mode != 'skip'
+    uses: ./.github/workflows/build.yml
+    with:
+      gf_ref: ${{ needs.plan.outputs.gf_ref }}
+
+  publish:
+    needs: [plan, build]
+    if: needs.plan.outputs.mode == 'nightly' || needs.plan.outputs.mode == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ needs.plan.outputs.mode }}
+      GF_REF: ${{ needs.plan.outputs.gf_ref }}
+      VERSION: ${{ needs.build.outputs.version }}
+      FILESAFE: ${{ needs.build.outputs.filesafe }}
+      COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: gfpipe-dist
+          path: dist
+
+      - name: Check
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          ls -l
+          if [[ "$MODE" == release && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$GF_REF is version $VERSION; a release needs a GpgFrontend release tag vX.Y.Z"
+            exit 1
+          fi
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          repo_url="https://github.com/$GITHUB_REPOSITORY"
+          if [[ "$MODE" == release ]]; then
+            dl="$repo_url/releases/download/v$VERSION"
+            heading="gfpipe $VERSION, from GpgFrontend v$VERSION."
+          else
+            dl="$repo_url/releases/download/nightly"
+            heading="gfpipe nightly $VERSION, from GpgFrontend \`$GF_REF\`. Not a release: for testing."
+          fi
+          {
+            echo "$heading"
+            echo
+            echo "GpgFrontend commit: $COMMIT"
+            echo
+            echo "| Platform | Download |"
+            echo "|---|---|"
+            for leg in linux-x86_64 linux-arm64 windows-x86_64 windows-arm64 macos-universal macos-arm64 macos-x86_64; do
+              f="gfpipe-$leg.tar.gz"
+              [[ "$leg" == windows-* ]] && f="gfpipe-$leg.zip"
+              echo "| $leg | [$f]($dl/$f) |"
+            done
+            echo
+            echo "Linux builds need glibc 2.28 or later. macOS builds need macOS 11 or later"
+            echo "and are not notarized: after a download in a browser, run"
+            echo "\`xattr -d com.apple.quarantine gfpipe\` once."
+            echo
+            echo "### Verify"
+            echo
+            echo '```sh'
+            echo "sha256sum -c --ignore-missing SHA256SUMS.txt"
+            echo "gh attestation verify gfpipe-linux-x86_64.tar.gz -R $GITHUB_REPOSITORY"
+            echo '```'
+            echo
+            echo "### Source"
+            echo
+            echo "gfpipe is part of GpgFrontend (GPL-3.0-or-later). The exact source of these"
+            echo "binaries is attached as \`gfpipe-src-$FILESAFE.tar.gz\` and at"
+            echo "https://github.com/$GF_REPO/tree/$COMMIT."
+          } >notes.md
+          cat notes.md
+
+      - name: Publish release
+        if: env.MODE == 'release'
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::release $tag exists already"
+            exit 1
+          fi
+          gh release create "$tag" dist/* -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "gfpipe $VERSION" \
+            --notes-file notes.md --latest
+
+      - name: Publish nightly
+        if: env.MODE == 'nightly'
+        run: |
+          set -euo pipefail
+          gh release delete nightly -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" 2>/dev/null || true
+          gh release create nightly dist/* -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "gfpipe nightly $FILESAFE" \
+            --notes-file notes.md --prerelease --latest=false
