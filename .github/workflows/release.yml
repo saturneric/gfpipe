@@ -158,15 +158,29 @@ jobs:
             echo
             echo "| Platform | Download |"
             echo "|---|---|"
-            for leg in linux-x86_64 linux-arm64 windows-x86_64 windows-arm64 macos-universal macos-arm64 macos-x86_64; do
-              f="gfpipe-$leg.tar.gz"
-              [[ "$leg" == windows-* ]] && f="gfpipe-$leg.zip"
+            # Every archive that was built: Linux glibc, Linux musl, Windows,
+            # macOS.
+            shopt -s nullglob
+            glibc=()
+            for f in dist/gfpipe-linux-*.tar.gz; do
+              [[ "$f" == dist/gfpipe-linux-musl-* ]] || glibc+=("$f")
+            done
+            for f in "${glibc[@]}" dist/gfpipe-linux-musl-*.tar.gz \
+                dist/gfpipe-windows-*.zip dist/gfpipe-macos-*.tar.gz; do
+              f="${f#dist/}"
+              leg="${f#gfpipe-}"
+              leg="${leg%.tar.gz}"
+              leg="${leg%.zip}"
               echo "| $leg | [$f]($dl/$f) |"
             done
             echo
-            echo "Linux builds need glibc 2.28 or later. macOS builds need macOS 11 or later"
-            echo "and are not notarized: after a download in a browser, run"
-            echo "\`xattr -d com.apple.quarantine gfpipe\` once."
+            echo "- **linux-*:** glibc 2.17 or later (ppc64le: 2.32, riscv64: 2.27,"
+            echo "  loongarch64: 2.36);"
+            echo "  uses the system key store (libsecret) when present."
+            echo "- **linux-musl-*:** fully static, for any Linux (Alpine, old or minimal"
+            echo "  systems); asks for passphrases instead of using the system key store."
+            echo "- **macos-*:** macOS 11 or later. Not notarized: after a download in a"
+            echo "  browser, run \`xattr -d com.apple.quarantine gfpipe\` once."
             echo
             echo "### Verify"
             echo

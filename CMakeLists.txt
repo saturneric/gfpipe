@@ -142,6 +142,13 @@ if(MINGW)
   target_link_options(gfpipe PRIVATE -static)
 endif()
 
+# Cross builds strip when linking, as the host's strip may not read their
+# architecture (scripts/build.sh sets this for zig builds).
+option(GFPIPE_STRIP_AT_LINK "Strip gfpipe when linking it" OFF)
+if(GFPIPE_STRIP_AT_LINK)
+  target_link_options(gfpipe PRIVATE -s)
+endif()
+
 install(TARGETS gfpipe RUNTIME DESTINATION bin)
 
 message(STATUS "gfpipe ${GF_VERSION} from ${GF_SOURCE_DIR} (${GF_VERSION_COMMIT})")

@@ -3,7 +3,8 @@
 # Build gfpipe for every platform from one GpgFrontend ref. Read-only: no
 # secrets and no write permission; release.yml publishes what this produces.
 #
-# Output artifact gfpipe-dist: one archive per platform, a macOS universal
+# Output artifact gfpipe-dist: one archive per platform (Linux glibc and musl
+# for eight architectures, Windows and macOS for two), a macOS universal
 # archive, the exact GpgFrontend source and SHA256SUMS.txt.
 
 name: build
@@ -37,6 +38,8 @@ permissions:
 
 env:
   GF_REPO: saturneric/GpgFrontend
+  # zig cross-compiles the Linux builds.
+  ZIG_VERSION: "0.17.1"
 
 jobs:
   resolve:
@@ -83,25 +86,54 @@ jobs:
           } >>"$GITHUB_OUTPUT"
 
   linux:
-    name: linux-${{ matrix.arch }}
+    name: ${{ matrix.os }}-${{ matrix.arch }}
     needs: resolve
     strategy:
       fail-fast: false
       matrix:
+        # linux: glibc, built against the oldest glibc of each architecture
+        # (2.17 where possible, see scripts/build.sh); linux-musl: static.
+        os: [linux, linux-musl]
+        arch: [x86_64, arm64, armv7, i686, riscv64, ppc64le, s390x, loongarch64]
+        exclude:
+          # Rust ships no musl standard library for s390x.
+          - os: linux-musl
+            arch: s390x
+        # cross: the libc the smoke test runs a glibc build with under
+        # qemu-user. experimental: may fail without failing the run; GpgFrontend
+        # does not build for 32-bit targets yet (rust/src/pipe/say.rs assumes a
+        # 64-bit time_t), and those builds are published once it does.
         include:
-          - arch: x86_64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    # manylinux_2_28 (AlmaLinux 8, current GCC): binaries that run on glibc
-    # 2.28 and later, i.e. every maintained distribution.
-    container: quay.io/pypa/manylinux_2_28_${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}
+          - { arch: x86_64, cross: "" }
+          - { arch: arm64, cross: libc6-arm64-cross }
+          - { arch: armv7, cross: libc6-armhf-cross, experimental: true }
+          - { arch: i686, cross: libc6-i386-cross, experimental: true }
+          - { arch: riscv64, cross: libc6-riscv64-cross }
+          - { arch: ppc64le, cross: libc6-ppc64el-cross }
+          - { arch: s390x, cross: libc6-s390x-cross }
+          - { arch: loongarch64, cross: libc6-loong64-cross }
+    # Every architecture is cross-compiled with zig on one x86_64 runner.
+    # Debian has qemu-user and each architecture's libc for the smoke test.
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    continue-on-error: ${{ matrix.experimental == true }}
     env:
-      GFPIPE_MAX_GLIBC: "2.28"
       GF_VERSION_REF: ${{ needs.resolve.outputs.branch }}
-      LEG: linux-${{ matrix.arch }}
+      LEG: ${{ matrix.os }}-${{ matrix.arch }}
     steps:
+      - name: Install tools
+        env:
+          OS: ${{ matrix.os }}
+          CROSS: ${{ matrix.cross }}
+        run: |
+          pkgs="git ca-certificates curl xz-utils cmake ninja-build binutils qemu-user"
+          [ "$OS" = linux ] && pkgs="$pkgs $CROSS"
+          apt-get update -qq
+          # shellcheck disable=SC2086
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $pkgs
+          # The workspace belongs to another user than the container's root.
+          git config --global --add safe.directory '*'
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
@@ -114,13 +146,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+          cache-key: ${{ env.LEG }}
+
       - name: Prepare
         run: |
-          # The workspace belongs to another user than the container's root.
-          git config --global --add safe.directory '*'
           git -C gf submodule update --init --depth 1 third_party/corrosion
-          pipx install ninja
-          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
           curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
           echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
 
@@ -137,8 +170,10 @@ jobs:
           key: cargo-${{ env.LEG }}-${{ steps.rust.outputs.key }}-${{ hashFiles('gf/rust/Cargo.lock') }}
           restore-keys: cargo-${{ env.LEG }}-${{ steps.rust.outputs.key }}-
 
+      # build.sh adds the Rust target, builds with zig and runs the smoke test
+      # under qemu-user for another architecture.
       - name: Build
-        run: scripts/build.sh gf linux ${{ matrix.arch }} dist
+        run: scripts/build.sh gf ${{ matrix.os }} ${{ matrix.arch }} dist
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
