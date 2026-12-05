@@ -71,7 +71,19 @@ add_subdirectory("${GF_SOURCE_DIR}/third_party/corrosion"
 
 corrosion_import_crate(MANIFEST_PATH "${GF_SOURCE_DIR}/rust/Cargo.toml"
   LOCKED CRATE_TYPES staticlib)
-corrosion_set_env_vars(gf_rust GFR_ENGINE_VERSION=${PROJECT_VERSION})
+# Built for size: gfpipe ships as a download and sits beside portable
+# installs. Cargo reads these over the crate's own [profile.release], so
+# GpgFrontend's Cargo.toml stays as it is. Fat LTO over the whole crate graph
+# (the standard library included, as this is a staticlib) and one codegen unit
+# let unused code go; GFPIPE_RUST_OPT_LEVEL trades speed for size. panic stays
+# "unwind": the engine catches panics at its C boundary and reports them.
+set(GFPIPE_RUST_OPT_LEVEL "s" CACHE STRING "Rust opt-level for the engine (3, s or z)")
+corrosion_set_env_vars(gf_rust
+  GFR_ENGINE_VERSION=${PROJECT_VERSION}
+  CARGO_PROFILE_RELEASE_OPT_LEVEL=${GFPIPE_RUST_OPT_LEVEL}
+  CARGO_PROFILE_RELEASE_LTO=fat
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+  CARGO_PROFILE_RELEASE_DEBUG=0)
 
 # Corrosion passes on only the libraries Rust's standard library needs; the
 # getrandom crate also needs bcrypt (BCryptGenRandom) on Windows. GpgFrontend
@@ -121,14 +133,25 @@ target_include_directories(gfpipe PRIVATE
 target_compile_features(gfpipe PRIVATE cxx_std_17)
 target_link_libraries(gfpipe PRIVATE gf_rust)
 
-# Most of the engine is key management gfpipe never calls; leave it out.
-if(APPLE)
-  target_link_options(gfpipe PRIVATE "LINKER:-dead_strip")
-elseif(MSVC)
-  target_link_options(gfpipe PRIVATE "/OPT:REF")
+# Small rather than fast: the C++ part is a thin host whose speed does not
+# matter. Most of the engine is key management gfpipe never calls; leave it
+# out, and fold identical functions where the linker can (lld, as in the LLVM
+# MinGW toolchain; zig's linker driver does not pass --icf on).
+option(GFPIPE_LINKER_ICF "Fold identical code when the linker is lld" ON)
+if(MSVC)
+  target_compile_options(gfpipe PRIVATE /O1)
+  target_link_options(gfpipe PRIVATE "/OPT:REF" "/OPT:ICF")
 else()
-  target_compile_options(gfpipe PRIVATE -ffunction-sections -fdata-sections)
-  target_link_options(gfpipe PRIVATE "LINKER:--gc-sections")
+  target_compile_options(gfpipe PRIVATE -Os)
+  if(APPLE)
+    target_link_options(gfpipe PRIVATE "LINKER:-dead_strip")
+  else()
+    target_compile_options(gfpipe PRIVATE -ffunction-sections -fdata-sections)
+    target_link_options(gfpipe PRIVATE "LINKER:--gc-sections")
+  endif()
+  if(GFPIPE_LINKER_ICF AND CMAKE_CXX_COMPILER_LINKER_ID STREQUAL "LLD")
+    target_link_options(gfpipe PRIVATE "LINKER:--icf=all")
+  endif()
 endif()
 
 # The C++ runtime too, so a copy needs only the C library.

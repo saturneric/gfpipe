@@ -30,6 +30,8 @@
 #   GFPIPE_NO_ZIG=1   linux only: build with the host compiler instead (host
 #                     architecture and glibc only, no glibc floor)
 #   GFPIPE_SKIP_RUN=1 do not run the binary in the smoke test
+#   GFPIPE_RUST_OPT_LEVEL  the engine's opt-level (default s, for size; 3 is
+#                     faster and about half again as large)
 
 set -euo pipefail
 
@@ -63,6 +65,8 @@ EXE=gfpipe
 [[ "$OS" == windows ]] && EXE=gfpipe.exe
 CMAKE_EXTRA=()
 EMULATOR=()
+[[ -z "${GFPIPE_RUST_OPT_LEVEL:-}" ]] ||
+  CMAKE_EXTRA+=(-DGFPIPE_RUST_OPT_LEVEL="$GFPIPE_RUST_OPT_LEVEL")
 
 # --- Linux targets ------------------------------------------------------------
 # Per architecture: Rust targets (glibc, musl), zig architecture, ABIs and
@@ -187,6 +191,7 @@ if [[ "$OS" == linux* ]]; then
       -DCMAKE_TOOLCHAIN_FILE="$BUILD/zig/toolchain.cmake"
       -DRust_CARGO_TARGET="$RUST_TARGET"
       -DGFPIPE_STRIP_AT_LINK=ON
+      -DGFPIPE_LINKER_ICF=OFF
     )
     # Another architecture runs under qemu-user; for glibc, with that
     # architecture's libc.
