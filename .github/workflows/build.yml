@@ -100,14 +100,12 @@ jobs:
           - os: linux-musl
             arch: s390x
         # cross: the libc the smoke test runs a glibc build with under
-        # qemu-user. experimental: may fail without failing the run; GpgFrontend
-        # does not build for 32-bit targets yet (rust/src/pipe/say.rs assumes a
-        # 64-bit time_t), and those builds are published once it does.
+        # qemu-user.
         include:
           - { arch: x86_64, cross: "" }
           - { arch: arm64, cross: libc6-arm64-cross }
-          - { arch: armv7, cross: libc6-armhf-cross, experimental: true }
-          - { arch: i686, cross: libc6-i386-cross, experimental: true }
+          - { arch: armv7, cross: libc6-armhf-cross }
+          - { arch: i686, cross: libc6-i386-cross }
           - { arch: riscv64, cross: libc6-riscv64-cross }
           - { arch: ppc64le, cross: libc6-ppc64el-cross }
           - { arch: s390x, cross: libc6-s390x-cross }
@@ -116,7 +114,6 @@ jobs:
     # Debian has qemu-user and each architecture's libc for the smoke test.
     runs-on: ubuntu-24.04
     container: debian:trixie
-    continue-on-error: ${{ matrix.experimental == true }}
     env:
       GF_VERSION_REF: ${{ needs.resolve.outputs.branch }}
       LEG: ${{ matrix.os }}-${{ matrix.arch }}

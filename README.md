@@ -37,9 +37,6 @@ platform and publishes the binaries as GitHub releases.
 "Needs" is the oldest system each build runs on: glibc 2.17 is CentOS 7,
 Debian 8 and Ubuntu 14.04, or anything newer.
 
-The armv7 and i686 (32-bit) builds appear once GpgFrontend's Rust engine
-compiles for 32-bit targets; until then their links lead nowhere.
-
 These links fetch the latest release. [Nightly builds][nightly] have the same
 file names (`gfpipe-<platform>.tar.gz`, or `.zip` for Windows).
 
