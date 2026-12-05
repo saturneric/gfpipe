@@ -73,6 +73,13 @@ corrosion_import_crate(MANIFEST_PATH "${GF_SOURCE_DIR}/rust/Cargo.toml"
   LOCKED CRATE_TYPES staticlib)
 corrosion_set_env_vars(gf_rust GFR_ENGINE_VERSION=${PROJECT_VERSION})
 
+# Corrosion passes on only the libraries Rust's standard library needs; the
+# getrandom crate also needs bcrypt (BCryptGenRandom) on Windows. GpgFrontend
+# adds it in src/core/CMakeLists.txt, which this build does not include.
+if(WIN32)
+  target_link_libraries(gf_rust INTERFACE bcrypt)
+endif()
+
 # See GpgFrontend's third_party/CMakeLists.txt: Corrosion's hard-coded CLT
 # SDK link directory breaks linking once the CLT SDK is newer than Xcode.
 if(APPLE)

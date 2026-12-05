@@ -78,7 +78,9 @@ case "$OS" in
     ;;
 
   macos)
-    libs="$(otool -L "$BIN" | tail -n +2 | awk '{ print $1 }' | sort -u)"
+    # Library lines are indented; a universal binary has one header line per
+    # architecture.
+    libs="$(otool -L "$BIN" | awk '/^[[:space:]]/ { print $1 }' | sort -u)"
     echo "linked libraries:"; indent <<<"$libs"
     bad="$(grep -Ev '^(/usr/lib/|/System/Library/)' <<<"$libs" || true)"
     [[ -z "$bad" ]] || fail "links libraries outside the system: $(tr '\n' ' ' <<<"$bad")"
