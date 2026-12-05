@@ -151,7 +151,7 @@ musl builds):
 | Platform       | Runner                           | Toolchain           |
 |----------------|----------------------------------|---------------------|
 | linux-*        | ubuntu-24.04, debian:trixie      | zig, rustup stable  |
-| windows-x86_64 | windows-2022, MSYS2 MINGW64      | GCC, MSYS2 rust     |
+| windows-x86_64 | windows-2022, MSYS2 CLANG64      | clang, MSYS2 rust   |
 | windows-arm64  | windows-11-arm, MSYS2 CLANGARM64 | clang, MSYS2 rust   |
 | macos-x86_64   | macos-15-intel                   | Apple clang, rustup |
 | macos-arm64    | macos-15                         | Apple clang, rustup |

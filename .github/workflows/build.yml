@@ -190,17 +190,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # MinGW-w64 with GCC and MSYS2's own rustc (x86_64-pc-windows-gnu),
-          # as GpgFrontend's own Windows build.
+          # Both legs use LLVM MinGW (clang, libc++, lld) and MSYS2's own rustc
+          # for *-pc-windows-gnullvm. MinGW GCC 16's static libstdc++ lacks
+          # std::string's move constructor in C++17 mode, which -Os leaves as
+          # a call instead of inlining it.
           - arch: x86_64
             runner: windows-2022
-            msystem: MINGW64
+            msystem: CLANG64
             packages: >-
-              mingw-w64-x86_64-gcc
-              mingw-w64-x86_64-rust
-              mingw-w64-x86_64-cmake
-              mingw-w64-x86_64-ninja
-          # LLVM MinGW with clang and rustc for aarch64-pc-windows-gnullvm.
+              mingw-w64-clang-x86_64-toolchain
+              mingw-w64-clang-x86_64-rust
+              mingw-w64-clang-x86_64-cmake
+              mingw-w64-clang-x86_64-ninja
           - arch: arm64
             runner: windows-11-arm
             msystem: CLANGARM64
