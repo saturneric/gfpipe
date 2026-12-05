@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# gfpipe on its own: builds only GpgFrontend's gfpipe from a GpgFrontend
+# checkout, without Qt or any other part of the application.
+#
+#   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+#         -DGF_SOURCE_DIR=/path/to/GpgFrontend
+#   cmake --build build
+#
+# The target below follows GpgFrontend's src/pipe/CMakeLists.txt. When that
+# file gains or loses a source or a library, change it here too.
+
+cmake_minimum_required(VERSION 3.22)
+
+set(GF_SOURCE_DIR "" CACHE PATH "GpgFrontend source tree to build gfpipe from")
+if(NOT GF_SOURCE_DIR OR NOT EXISTS "${GF_SOURCE_DIR}/src/pipe/main.cpp")
+  message(FATAL_ERROR
+    "GF_SOURCE_DIR must name a GpgFrontend checkout that has src/pipe/main.cpp "
+    "(GpgFrontend 2.3.0 or later); got '${GF_SOURCE_DIR}'")
+endif()
+get_filename_component(GF_SOURCE_DIR "${GF_SOURCE_DIR}" ABSOLUTE)
+
+# The version is GpgFrontend's, derived from its git tags exactly as its own
+# build does.
+include("${GF_SOURCE_DIR}/cmake/GitVersion.cmake")
+gf_git_version("${GF_SOURCE_DIR}")
+
+project(gfpipe VERSION ${GF_VERSION_CORE} LANGUAGES C CXX)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# --- GpgFrontendBuildInfo.h -------------------------------------------------
+# gfpipe reads only VERSION_MAJOR/MINOR/PATCH from it; the rest is filled so
+# the header is complete.
+set(GIT_COMMIT_HASH "${GF_VERSION_COMMIT}")
+set(GIT_BRANCH_NAME "${GF_VERSION_REF}")
+set(BUILD_VERSION
+  "${PROJECT_VERSION}_${CMAKE_SYSTEM}_${CMAKE_SYSTEM_PROCESSOR}_${CMAKE_BUILD_TYPE}")
+set(GIT_VERSION "${GIT_BRANCH_NAME}_${GIT_COMMIT_HASH}")
+string(TIMESTAMP BUILD_TIMESTAMP UTC)
+set(BUILD_FLAG 0)
+set(APP_INSTALL_FLAG "portable")
+set(GPGFRONTEND_INSTALL_KIND "source")
+set(GPGFRONTEND_APP_DISPLAY_NAME "GpgFrontend")
+set(GPGFRONTEND_APP_PROFILE_NAME "GpgFrontend")
+set(HTTP_REQUEST_USER_AGENT "gfpipe/${GF_VERSION}")
+set(GPGFRONTEND_BUILD_PORTABLE_INT 1)
+if(GF_VERSION_PRERELEASE STREQUAL "")
+  set(GPGFRONTEND_BUILD_STABLE_INT 1)
+else()
+  set(GPGFRONTEND_BUILD_STABLE_INT 0)
+endif()
+
+set(GF_GENERATED_SOURCE_DIR "${CMAKE_BINARY_DIR}/gen")
+configure_file("${GF_SOURCE_DIR}/src/GpgFrontendBuildInfo.h.in"
+  "${GF_GENERATED_SOURCE_DIR}/GpgFrontendBuildInfo.h" @ONLY)
+
+# --- The Rust engine ----------------------------------------------------------
+# The same Corrosion GpgFrontend pins (third_party/corrosion submodule), used
+# the same way as its third_party/CMakeLists.txt. Its build script writes
+# src/core/GFCoreRust.h into the GpgFrontend tree, which gfpipe includes.
+if(NOT EXISTS "${GF_SOURCE_DIR}/third_party/corrosion/CMakeLists.txt")
+  message(FATAL_ERROR
+    "Corrosion is missing; run: git -C ${GF_SOURCE_DIR} submodule update "
+    "--init third_party/corrosion")
+endif()
+add_subdirectory("${GF_SOURCE_DIR}/third_party/corrosion"
+  "${CMAKE_BINARY_DIR}/corrosion")
+
+corrosion_import_crate(MANIFEST_PATH "${GF_SOURCE_DIR}/rust/Cargo.toml"
+  LOCKED CRATE_TYPES staticlib)
+corrosion_set_env_vars(gf_rust GFR_ENGINE_VERSION=${PROJECT_VERSION})
+
+# See GpgFrontend's third_party/CMakeLists.txt: Corrosion's hard-coded CLT
+# SDK link directory breaks linking once the CLT SDK is newer than Xcode.
+if(APPLE)
+  foreach(_gf_rust_lib gf_rust-static gf_rust-shared)
+    if(TARGET ${_gf_rust_lib})
+      set_property(TARGET ${_gf_rust_lib} PROPERTY INTERFACE_LINK_DIRECTORIES "")
+    endif()
+  endforeach()
+endif()
+
+# --- gfpipe -------------------------------------------------------------------
+set(GF_PIPE_DIR "${GF_SOURCE_DIR}/src/pipe")
+set(GF_PIPE_PLATFORM_DIR "${GF_SOURCE_DIR}/src/plat")
+
+add_executable(gfpipe "${GF_PIPE_DIR}/main.cpp" "${GF_PIPE_DIR}/PipeHost.cpp")
+
+if(WIN32)
+  target_sources(gfpipe PRIVATE "${GF_PIPE_PLATFORM_DIR}/windows/WinPipeHost.cpp")
+  target_link_libraries(gfpipe PRIVATE advapi32 credui)
+elseif(APPLE)
+  target_sources(gfpipe PRIVATE
+    "${GF_PIPE_PLATFORM_DIR}/macos/MacPipeHost.cpp"
+    "${GF_PIPE_PLATFORM_DIR}/unix/UnixPipeTerminal.cpp")
+  target_link_libraries(gfpipe PRIVATE
+    "-framework Security" "-framework CoreFoundation")
+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|FreeBSD")
+  target_sources(gfpipe PRIVATE
+    "${GF_PIPE_PLATFORM_DIR}/linux/LinuxPipeHost.cpp"
+    "${GF_PIPE_PLATFORM_DIR}/unix/UnixPipeTerminal.cpp")
+  target_link_libraries(gfpipe PRIVATE ${CMAKE_DL_LIBS})
+else()
+  target_sources(gfpipe PRIVATE "${GF_PIPE_PLATFORM_DIR}/common/StubPipeHost.cpp")
+endif()
+
+target_compile_definitions(gfpipe PRIVATE HAS_RUST_SUPPORT)
+target_include_directories(gfpipe PRIVATE
+  "${GF_GENERATED_SOURCE_DIR}"
+  "${GF_SOURCE_DIR}/src")
+target_compile_features(gfpipe PRIVATE cxx_std_17)
+target_link_libraries(gfpipe PRIVATE gf_rust)
+
+# Most of the engine is key management gfpipe never calls; leave it out.
+if(APPLE)
+  target_link_options(gfpipe PRIVATE "LINKER:-dead_strip")
+elseif(MSVC)
+  target_link_options(gfpipe PRIVATE "/OPT:REF")
+else()
+  target_compile_options(gfpipe PRIVATE -ffunction-sections -fdata-sections)
+  target_link_options(gfpipe PRIVATE "LINKER:--gc-sections")
+endif()
+
+# The C++ runtime too, so a copy needs only the C library.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT APPLE)
+  target_link_options(gfpipe PRIVATE -static-libstdc++ -static-libgcc)
+endif()
+
+# On MinGW, link everything statically so gfpipe.exe needs only Windows' own
+# DLLs (no libwinpthread-1.dll, no libc++.dll).
+if(MINGW)
+  target_link_options(gfpipe PRIVATE -static)
+endif()
+
+install(TARGETS gfpipe RUNTIME DESTINATION bin)
+
+message(STATUS "gfpipe ${GF_VERSION} from ${GF_SOURCE_DIR} (${GF_VERSION_COMMIT})")
