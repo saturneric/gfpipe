@@ -126,7 +126,9 @@ jobs:
           OS: ${{ matrix.os }}
           CROSS: ${{ matrix.cross }}
         run: |
-          pkgs="git ca-certificates curl xz-utils cmake ninja-build binutils qemu-user"
+          # gcc and libc6-dev: Cargo links build scripts (for this machine)
+          # with the host's cc; zig builds only for the target.
+          pkgs="git ca-certificates curl xz-utils cmake ninja-build binutils qemu-user gcc libc6-dev"
           [ "$OS" = linux ] && pkgs="$pkgs $CROSS"
           apt-get update -qq
           # shellcheck disable=SC2086
