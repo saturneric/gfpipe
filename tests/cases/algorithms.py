@@ -310,19 +310,23 @@ def _(ctx):
     check(not any(p.tag == pgp.COMP for p in pgp.parse(pgp.binary(out))), "gfpipe compressed a signed message")
 
 
-@case("algo/produce/symmetric-shape", needs=("gpg",), ref="GpgFrontend: -c stays readable by gpg 2.4")
+@case("algo/produce/symmetric-shape", ref="RFC 9580 3.7.2, 5.3.2, 5.13.2, 13.7")
 def _(ctx):
+    """-c writes what RFC 9580 recommends: a v6 SKESK with AES-256, OCB and an
+    Argon2 S2K, then a SEIPD v2 (gpg 2.4 cannot read it)."""
     r = ctx.gfp.run("-c", "--batch", "--passphrase", "pw", input=DATA)
     check(r.rc == 0, r.describe())
     pk = pgp.parse(r.out)
     tags = [p.tag for p in pk]
     check(tags == [pgp.SKESK, pgp.SEIPD], f"packets {tags}")
+    # v6 SKESK: version, field count, cipher, AEAD, S2K length, S2K.
     sk = pk[0].body
-    check(sk[0] == 4 and sk[1] == 9 and sk[2] == 3, f"SKESK v{sk[0]} cipher {sk[1]} S2K {sk[2]}")
-    check(pk[1].body[0] == 1, f"SEIPD v{pk[1].body[0]}")
-    d = ctx.gpg.run("-d", input=r.out, passphrase="pw", check=False)
-    check(d.rc == 0 and d.out == DATA, f"gpg cannot read it: {d.text()[-200:]}")
-    m = re.search(rb"salt ([0-9A-F]+), count (\d+)", _gpg_packets(ctx, r.out).encode())
-    if m:
-        check(int(m.group(2)) >= 65536, f"S2K count {m.group(2)} is low")
+    check(sk[0] == 6 and sk[2] == 9 and sk[3] == 2, f"SKESK v{sk[0]} cipher {sk[2]} AEAD {sk[3]}")
+    # Argon2 (type 4): 16 octets of salt, then t, p and the memory exponent.
+    check(sk[5] == 4, f"S2K type {sk[5]}")
+    check(sk[24] >= 16, f"Argon2 memory 2^{sk[24]} KiB is low")
+    sd = pk[1].body
+    check(sd[0] == 2 and sd[1] == 9 and sd[2] == 2, f"SEIPD v{sd[0]} cipher {sd[1]} AEAD {sd[2]}")
+    d = ctx.gfp.run("-d", "--batch", "--passphrase", "pw", input=r.out)
+    check(d.rc == 0 and d.out == DATA, f"it does not decrypt: {d.describe()}")
 

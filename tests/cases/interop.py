@@ -418,6 +418,19 @@ def _(ctx):
     check(g.ok and g.out == data, f"gpg cannot decrypt gfpipe -c: {g.text()[-300:]}")
 
 
+@case("interop/symmetric/gfpipe-to-sq", needs=("sq",), ref="RFC 9580 3.7.2, 13.7")
+def _(ctx):
+    """What gfpipe -c writes (v6 SKESK, Argon2, SEIPD v2) opens in another
+    RFC 9580 implementation."""
+    data = C.payload("random-80000")
+    msg = C.gfp_symmetric(ctx, data, "to sq", armor=True)
+    # sq takes the whole file as the password, line end included.
+    pw = ctx.write("sq-pw", "to sq")
+    m = ctx.write("m.asc", msg)
+    d = ctx.sq.run("decrypt", m, password_file=pw, check=False)
+    check(d.ok and d.out == data, f"sq cannot decrypt gfpipe -c: {d.text()[-300:]}")
+
+
 @case("interop/symmetric/passphrase-fd", posix=True)
 def _(ctx):
     data = b"passphrase from a descriptor\n"
