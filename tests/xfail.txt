@@ -119,3 +119,7 @@ vectors/go-crypto/json-curve448rfc9580 rfc: RFC 9580 5.5.3: the checksum covers 
 vectors/go-crypto/json-p384 rfc: RFC 9580 5.2.3.2: an ECDSA P-384 signature over a 256-bit hash is reported good; the hash must be at least 384 bits
 vectors/go-crypto/recipient-unspecified compat: a PKESK with the wildcard key ID is not tried against the secret keys; gpg decrypts it (RFC 9580 5.1)
 vectors/go-crypto/expired-cross-sig rfc: RFC 9580 5.2.3.18: a signing subkey whose primary key binding signature had expired when it signed is still accepted (gpg accepts it too)
+vectors/openpgpjs/expired-backsig rfc: RFC 9580 5.2.3.18: a signing subkey whose primary key binding signature had expired when it signed is still accepted (gpg accepts it too)
+vectors/openpgpjs/unknown-version-cleartext rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
+vectors/openpgpjs/unknown-version-detached rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
+vectors/openpgpjs/two-passwords-gpg-fails compat: text-mode (u) literal data comes out with CRLF line ends; gpg and openpgp.js write LF (RFC 9580 5.9 SHOULD)
