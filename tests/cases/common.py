@@ -12,7 +12,7 @@ from __future__ import annotations
 import pathlib
 from typing import Optional, Sequence
 
-from gfptest import pgp
+from gfptest import craft, pgp
 from gfptest.core import Fail, Skip
 from gfptest.fixtures import Key
 
@@ -250,6 +250,30 @@ def sq_session_key(ctx, key: Key, msg: bytes) -> Optional[int]:
             if ":" in v:
                 return int(v.split(":", 1)[0])
     return None
+
+
+# --- crafting from fixture keys ----------------------------------------------------
+
+class RsaParts:
+    """A fixture RSA key taken apart: its packets, its primary key pair and
+    its subkey pairs, so cases can sign and bind anything with them."""
+
+    def __init__(self, key: Key):
+        self.key = key
+        self.packets = pgp.parse(key.sec.read_bytes())
+        self.primary = craft.rsa_secret(next(p.body for p in self.packets if p.tag == pgp.SECKEY))
+        self.subkeys = [craft.rsa_secret(p.body) for p in self.packets if p.tag == pgp.SECSUB]
+
+    def cert_packets(self) -> list:
+        return craft.public_packets(self.packets)
+
+
+def rsa_parts(ctx, name: str = "rsa") -> RsaParts:
+    ctx.need("openssl")
+    k = ctx.fx.key(name)
+    if k.passphrase:
+        raise Skip(f"{name} is passphrase protected")
+    return RsaParts(k)
 
 
 # --- message shapes ---------------------------------------------------------------

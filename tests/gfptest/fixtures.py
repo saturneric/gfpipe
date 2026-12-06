@@ -229,6 +229,17 @@ class Fixtures:
             self.gfp.packages[name] = (pack, key)
             return pack
 
+    def pack_blobs(self, name: str, blobs) -> str:
+        """Package binary keys given as bytes (one transferable key each);
+        returns the package name. PackRefused if gfpack-make refuses them."""
+        if name not in self.gfp.packages:
+            # Files of their own: two cases asking for the same package at
+            # once must not rewrite each other's while gfpack-make reads them.
+            import uuid
+            safe = name.replace("/", "_")
+            self.package(name, self._write_all(f"blob-{safe}-{uuid.uuid4().hex[:8]}", blobs))
+        return name
+
     # --- lookups --------------------------------------------------------------
 
     def key(self, name: str) -> Key:
