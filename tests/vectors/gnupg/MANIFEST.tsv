@@ -4,7 +4,7 @@ ecc-sample-1-pub	keys	samplekeys/ecc-sample-1-pub.asc	-	-	pack-ok	-	ref=gnupg ec
 ecc-sample-2-pub	keys	samplekeys/ecc-sample-2-pub.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
 ecc-sample-3-pub	keys	samplekeys/ecc-sample-3-pub.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
 ecc-sample-1-sec	keys	samplekeys/ecc-sample-1-sec.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
-ecc-opaque-signed-256	verify	ecc/msg_opaque_signed_256.asc	samplekeys/ecc-sample-1-pub.asc	-	good:502D1A5365D1C0CAA69945390BA52DF0BAA59D9C	text:This is one line\n	ref=gnupg ecc.scm;note=as GnuPG ships it, with a four-dash armor tail line that gpg accepts
+ecc-opaque-signed-256	verify	ecc/msg_opaque_signed_256.asc	samplekeys/ecc-sample-1-pub.asc	-	notgood	-	ref=gnupg ecc.scm;note=as GnuPG ships it, with a four-dash armor tail line: RFC 9580 6.2 has five, so the armor is refused (gpg reads it)
 ecc-opaque-signed-256-tail-fixed	verify	derived/msg_opaque_signed_256-tail-fixed.asc	samplekeys/ecc-sample-1-pub.asc	-	good:502D1A5365D1C0CAA69945390BA52DF0BAA59D9C	text:This is one line\n	ref=gnupg ecc.scm;note=the same message with the armor tail of RFC 9580 6.2
 ecc-opaque-signed-384	verify	ecc/msg_opaque_signed_384.asc	samplekeys/ecc-sample-2-pub.asc	-	notgood	-	ref=gnupg ecc.scm, RFC 9580 5.2.3.2;note=PGP Command Line 10: a v3 ECDSA signature with SHA-384, which RFC 9580 5.2.3.2 forbids (gpg still verifies it)
 ecc-opaque-signed-521	verify	ecc/msg_opaque_signed_521.asc	samplekeys/ecc-sample-3-pub.asc	-	notgood	-	ref=gnupg ecc.scm, RFC 9580 5.2.3.2;note=PGP Command Line 10: a v3 ECDSA signature with SHA-512, which RFC 9580 5.2.3.2 forbids (gpg still verifies it)

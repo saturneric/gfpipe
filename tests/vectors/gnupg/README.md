@@ -93,7 +93,8 @@ literals are binary mode.
   signatures are v3 signatures made by PGP Command Line 10; RFC 9580
   5.2.3.2 says a v3 signature MUST NOT be used with ECDSA, so they are
   expected not good, although gpg verifies them. The original 256 message
-  is expected good, as gpg verifies it despite its four-dash armor tail;
+  ends its armor with a four-dash tail line, which RFC 9580 6.2 does not
+  allow (five dashes): it is expected not good, although gpg reads it;
   `-tail-fixed` tests the signature alone. With only the public key the
   256 message does not decrypt.
 - `decrypt.scm`, `decrypt-dsa.scm`, `signencrypt.scm` (rows `plain-*`,
