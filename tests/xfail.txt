@@ -12,6 +12,31 @@
 rfc9580/produce/should-symmetric-uses-argon2 compat: kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
 rfc9580/produce/should-symmetric-uses-seipd2 compat: kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
 
+# --- status-line injection: text an attacker controls is written into a
+# status line unescaped (gnupg doc/DETAILS: percent-escape, end at LF).
+status/inject/command-line-names bug: a recipient name with LF is echoed raw in INV_RECP, adding forged status lines
+status/inject/plaintext-name-cr bug: the literal data file name goes into PLAINTEXT with its CR unescaped (CVE-2018-12020 class)
+status/inject/plaintext-name-cr-signed bug: the literal data file name goes into PLAINTEXT with its CR unescaped (CVE-2018-12020 class)
+status/inject/plaintext-name-crlf bug: the literal data file name goes into PLAINTEXT with CR LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
+status/inject/plaintext-name-crlf-signed bug: the literal data file name goes into PLAINTEXT with CR LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
+status/inject/plaintext-name-lf bug: the literal data file name goes into PLAINTEXT with LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
+status/inject/plaintext-name-lf-signed bug: the literal data file name goes into PLAINTEXT with LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
+status/inject/plaintext-name-nul bug: a NUL in the literal data file name reaches the PLAINTEXT line
+status/inject/plaintext-name-nul-signed bug: a NUL in the literal data file name reaches the PLAINTEXT line
+status/inject/user-id-cr bug: a user ID with CR is written raw into GOODSIG (CVE-2018-12019 class)
+status/inject/user-id-lf bug: a user ID with LF is written raw into GOODSIG: a second, forged GOODSIG line (CVE-2018-12019 class)
+status/human/control-characters bug: terminal escapes, CR and U+202E from a user ID reach standard error raw; gpg escapes them
+
+# --- status lines that differ from gpg's (gnupg doc/DETAILS).
+status/decrypt/decryption-key-before-begin compat: DECRYPTION_KEY comes after BEGIN_DECRYPTION; gpg writes it before
+status/decrypt/plaintext-format-and-time compat: PLAINTEXT is always "62 0": gpg gives the literal packet's format and date
+status/inject/user-id-percent compat: the user ID in GOODSIG is not percent-escaped ('%' stays '%')
+status/sign/begin-signing-once compat: one BEGIN_SIGNING per signer; gpg writes one for all
+status/verify/errsig-without-issuer compat: ERRSIG for a signature without an issuer has an empty key ID field, so six fields
+status/verify/sig-id compat: no SIG_ID line; gpg writes one before GOODSIG
+status/verify/text-signature-class compat: VALIDSIG field 9 says 00 for a text (0x01) signature
+status/verify/validsig-fpr-when-only-issuer-keyid compat: VALIDSIG field 1 is the 16-digit key ID when the signature names no issuer fingerprint
+
 # --- message structure (rPGP).
 sq/structure/v4-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
 sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
