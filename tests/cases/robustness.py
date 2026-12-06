@@ -83,10 +83,35 @@ def _try(ctx, msg: bytes, mode: str, plain, detached, what: str) -> Result:
             # gpg's verdict on the signature, not on the file: gpg reports
             # GOODSIG and still fails on junk after a good signature, which
             # is a separate case (sq/signature/detached-trailing-junk).
-            g = C.gpg_verify(ctx, msg, detached).out.decode(errors="replace")
+            # The unhashed area is not signed, so gpg is asked about the
+            # signature without it: gpg rejects an unknown critical
+            # subpacket there, which RFC 9580 leaves open, and which forges
+            # nothing.
+            g = C.gpg_verify(ctx, _without_unhashed(msg), detached).out.decode(errors="replace")
             if "[GNUPG:] GOODSIG" not in g or k.fpr not in g:
                 raise Fail(f"forgery: {what} verified, but gpg finds no good signature in it; {r.describe()}")
     return r
+
+
+def _without_unhashed(msg: bytes) -> bytes:
+    """msg with the unhashed subpacket area of each v4 or v6 signature
+    emptied; msg itself if it does not parse."""
+    try:
+        packets = pgp.parse(pgp.binary(msg))
+    except (pgp.FramingError, ValueError, IndexError):
+        return msg
+    out = []
+    for pk in packets:
+        b = pk.body
+        if pk.tag == pgp.SIG and b[:1] in (b"\x04", b"\x06"):
+            n = 2 if b[0] == 4 else 4
+            hashed = int.from_bytes(b[4:4 + n], "big")
+            at = 4 + n + hashed
+            unhashed = int.from_bytes(b[at:at + n], "big")
+            if at + n + unhashed <= len(b):
+                b = b[:at] + bytes(n) + b[at + n + unhashed:]
+        out.append(pgp.Packet(pk.tag, b, pk.new_format))
+    return pgp.serialize(out)
 
 
 CHUNK = 48
