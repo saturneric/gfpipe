@@ -90,3 +90,4 @@ vectors/gnupg/issue5120-key-0 compat: an Ed25519 secret MPI with leading zero oc
 # --- rPGP, Sequoia, sqv and RNP vectors.
 vectors/rpgp/signature-unknown-versions-ignored rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
 vectors/rpgp/signature-unknown-versions-ignored-2 rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
+vectors/openpgp-interop/msg-gnupg-v1-002-decrypt gap: no ElGamal decryption, and gfpack-make cannot read the stub DSA/ElGamal secret key
