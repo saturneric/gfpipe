@@ -222,6 +222,11 @@ def summarize(outcomes: list[Outcome], out=sys.stdout) -> int:
             skips[o.detail] = skips.get(o.detail, 0) + 1
     for reason, n in sorted(skips.items()):
         print(f"  skipped {n}: {reason}", file=out)
+    slow = sorted(outcomes, key=lambda o: -o.seconds)[:10]
+    if slow and slow[0].seconds >= 1:
+        print("\n== slowest", file=out)
+        for o in slow:
+            print(f"  {o.seconds:6.1f}s  {o.case.name}", file=out)
     notes = [(o.case.name, n) for o in outcomes for n in o.notes]
     if notes:
         print("\n== notes", file=out)

@@ -48,14 +48,19 @@ class Gpg:
         self.home = pathlib.Path(tempfile.mkdtemp(prefix="gfpt-gpg-", dir=base))
         os.chmod(self.home, 0o700)
         (self.home / "gpg.conf").write_text("trust-model always\nno-auto-key-retrieve\n")
-        (self.home / "gpg-agent.conf").write_text("allow-loopback-pinentry\n")
+        # auto-expand-secmem: with many cases decrypting at once, the agent's
+        # fixed secure memory runs out ("Cannot allocate memory").
+        (self.home / "gpg-agent.conf").write_text("allow-loopback-pinentry\nauto-expand-secmem 0x30000\n")
         self.env = dict(os.environ, GNUPGHOME=str(self.home), LC_ALL="C", TZ="UTC")
         out = _run([exe, "--version"]).out.decode()
         self.version = tuple(int(x) for x in out.split()[2].split(".")[:2])
 
     def run(self, *args, input: bytes = b"", passphrase: Optional[str] = "",
-            check: bool = True, cwd=None) -> Done:
+            check: bool = True, cwd=None, faked_time: Optional[str] = None) -> Done:
+        """faked_time: gpg's --faked-system-time (e.g. 20200101T000000!)."""
         argv = [self.exe, "--batch", "--yes", "--no-tty", "--quiet"]
+        if faked_time:
+            argv += ["--faked-system-time", faked_time]
         if passphrase is not None:
             argv += ["--pinentry-mode", "loopback", "--passphrase", passphrase]
         argv += [str(a) for a in args]
@@ -94,13 +99,14 @@ class Sq:
 
 class Tools:
     def __init__(self, root: pathlib.Path, required: Sequence[str]):
-        self.paths = {t: shutil.which(t) for t in ("gpg", "sq", "git")}
+        self.paths = {t: shutil.which(t) for t in ("gpg", "sq", "git", "openssl")}
         missing = [t for t in required if not self.paths.get(t)]
         if missing:
             raise ToolError(f"required tools not found: {', '.join(missing)}")
         self.gpg = Gpg(self.paths["gpg"], root) if self.paths["gpg"] else None
         self.sq = Sq(self.paths["sq"]) if self.paths["sq"] else None
         self.git = self.paths["git"]
+        self.openssl = self.paths["openssl"]
 
     def have(self, tool: str) -> bool:
         return bool(self.paths.get(tool))

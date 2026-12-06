@@ -17,6 +17,7 @@ import threading
 from typing import Optional, Sequence
 
 from . import pgp
+from .core import Fail
 from .tools import ToolError, Tools
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +25,10 @@ VECTORS = HERE / "vectors"
 
 PASSPHRASE = "pass phrase 123"
 PIN = "1234"
+
+
+class PackRefused(ToolError):
+    """gfpack-make refused the keys (cleanly)."""
 
 
 @dataclasses.dataclass
@@ -211,8 +216,13 @@ class Fixtures:
             argv = self.gfpack_make + (["--pin", pin] if pin else []) + \
                 [str(tmp_pack), str(tmp_key)] + [str(k) for k in keys]
             p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+            err = p.stderr.decode(errors="replace")
+            # gfpack-make writes packages with gfpipe's own engine: a crash
+            # there is a finding, a refusal an answer.
+            if p.returncode < 0 or p.returncode >= 128 or "panicked" in err:
+                raise Fail(f"gfpack-make crashed on {name} (exit {p.returncode}): {err[-400:]}")
             if p.returncode != 0:
-                raise ToolError(f"gfpack-make {name} failed: {p.stderr.decode(errors='replace')}")
+                raise PackRefused(f"gfpack-make {name} failed: {err}")
             os.replace(tmp_pack, pack)
             os.replace(tmp_key, keyf)
             key = None if pin else keyf.read_text().strip()

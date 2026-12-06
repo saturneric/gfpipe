@@ -122,9 +122,9 @@ jobs:
     env:
       GF_VERSION_REF: ${{ needs.resolve.outputs.branch }}
       LEG: ${{ matrix.os }}-${{ matrix.arch }}
-      # A missing gpg, sq or git fails the test suite instead of skipping
-      # the cases that need it.
-      GFPIPE_TEST_REQUIRE: gpg,sq,git
+      # A missing gpg, sq, git or openssl fails the test suite instead of
+      # skipping the cases that need it.
+      GFPIPE_TEST_REQUIRE: gpg,sq,git,openssl
     steps:
       - name: Install tools
         env:
@@ -134,9 +134,10 @@ jobs:
           # gcc and libc6-dev: Cargo links build scripts (for this machine)
           # with the host's cc; zig builds only for the target. python3,
           # gnupg and sq: the test suite, which checks gfpipe against gpg and
-          # sq (util-linux, always there, has the prlimit it caps memory with).
+          # sq (util-linux, always there, has the prlimit it caps memory with);
+          # openssl: its AES-CFB for the messages the suite builds by hand.
           pkgs="git ca-certificates curl xz-utils cmake ninja-build binutils qemu-user gcc libc6-dev"
-          pkgs="$pkgs python3 gnupg sq"
+          pkgs="$pkgs python3 gnupg sq openssl"
           [ "$OS" = linux ] && pkgs="$pkgs $CROSS"
           apt-get update -qq
           # shellcheck disable=SC2086
@@ -329,7 +330,7 @@ jobs:
       LEG: macos-${{ matrix.arch }}
       # For both the C++ and the Rust parts (rustc reads it too).
       MACOSX_DEPLOYMENT_TARGET: "11.0"
-      GFPIPE_TEST_REQUIRE: gpg,sq,git
+      GFPIPE_TEST_REQUIRE: gpg,sq,git,openssl
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:

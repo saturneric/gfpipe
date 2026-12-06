@@ -182,8 +182,9 @@ echoes its input. Every case must fail against both, so no case passes
 whatever gfpipe does.
 
 Running the suite needs Python 3 (standard library only). It also needs gpg,
-sq and git, and skips the cases whose tool is missing. Set
-`GFPIPE_TEST_REQUIRE=gpg,sq,git` to fail instead of skipping, as CI does.
+sq, git and the openssl command, and skips the cases whose tool is missing.
+Set `GFPIPE_TEST_REQUIRE=gpg,sq,git,openssl` to fail instead of skipping, as
+CI does.
 
 ```sh
 scripts/build.sh GpgFrontend linux x86_64 dist    # builds gfpack-make too

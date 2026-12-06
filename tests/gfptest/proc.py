@@ -7,6 +7,7 @@ import dataclasses
 import itertools
 import os
 import pathlib
+import re
 import shutil
 import signal
 import subprocess
@@ -33,6 +34,8 @@ class Result:
     err: bytes
     status_lines: list
     seconds: float
+    # The status file exactly as gfpipe wrote it.
+    status_raw: bytes = b""
 
     @property
     def err_text(self) -> str:
@@ -44,6 +47,10 @@ class Result:
 
     def has(self, keyword: str) -> bool:
         return bool(self.status(keyword))
+
+    def fields(self, keyword: str) -> list:
+        """The space-separated arguments of each status line with keyword."""
+        return [s.split(" ")[1:] for s in self.status(keyword)]
 
     def keywords(self) -> list:
         return [s.split(" ", 1)[0] for s in self.status_lines]
@@ -57,11 +64,53 @@ class Result:
 
 
 def parse_status(data: bytes) -> list:
+    """Status lines, split at LF only: a status line ends with LF and with
+    nothing else, so a CR or other separator inside one (an injection) stays
+    inside it instead of making a line of its own."""
     lines = []
-    for raw in data.decode("utf-8", "replace").splitlines():
-        if raw.startswith("[GNUPG:] "):
-            lines.append(raw[len("[GNUPG:] "):])
+    for raw in data.split(b"\n"):
+        if raw.startswith(b"[GNUPG:] "):
+            lines.append(raw[len(b"[GNUPG:] "):].decode("utf-8", "replace"))
     return lines
+
+
+_KEYWORD = re.compile(rb"^\[GNUPG:\] [A-Z][A-Z0-9_]*( |$)")
+
+
+def status_problems(raw: bytes, only_status: bool = False) -> list:
+    """What is wrong with status output: every line must be a whole status
+    line (keyword, LF-terminated) without CR, NUL or invalid UTF-8.
+    only_status checks just the lines that start like status lines, for a
+    stream status shares with other output (--status-fd 2)."""
+    out = []
+    lines = raw.split(b"\n")
+    if lines and lines[-1] == b"":
+        lines.pop()
+    elif lines and not only_status:
+        out.append(f"last line not terminated: {lines[-1][:80]!r}")
+    for line in lines:
+        if only_status and not line.startswith(b"[GNUPG:]"):
+            continue
+        if not _KEYWORD.match(line):
+            out.append(f"not a status line: {line[:120]!r}")
+        elif b"\r" in line or b"\x00" in line:
+            out.append(f"CR or NUL inside a status line: {line[:120]!r}")
+        else:
+            try:
+                line.decode("utf-8")
+            except UnicodeDecodeError:
+                out.append(f"invalid UTF-8 in a status line: {line[:120]!r}")
+    return out
+
+
+def expect_status_wellformed(r: "Result", what: str = "", stream: Optional[bytes] = None) -> None:
+    """The status file (or, given, a stream shared with other output) holds
+    nothing but well-formed status lines."""
+    pre = f"{what}: " if what else ""
+    probs = status_problems(r.status_raw if stream is None else stream,
+                            only_status=stream is not None)
+    if probs:
+        raise Fail(f"{pre}malformed status output: {'; '.join(probs[:4])}")
 
 
 class Gfpipe:
@@ -150,11 +199,12 @@ class Gfpipe:
             if out_f is not None:
                 out_f.close()
         seconds = time.monotonic() - start
-        lines = []
+        lines, raw = [], b""
         if status_path is not None and status_path.exists():
-            lines = parse_status(status_path.read_bytes())
+            raw = status_path.read_bytes()
+            lines = parse_status(raw)
             status_path.unlink()
-        r = Result(argv, p.returncode, p.stdout or b"", p.stderr, lines, seconds)
+        r = Result(argv, p.returncode, p.stdout or b"", p.stderr, lines, seconds, raw)
         if check:
             invariants(r, allow_rc)
         return r
@@ -172,11 +222,15 @@ def invariants(r: Result, allow_rc: Sequence[int] = (0, 1, 2)) -> None:
     # signal shows as 128+n from the emulator.
     if r.rc >= 0xC0000000 or 128 < r.rc < 160:
         raise Fail(f"gfpipe crashed (exit {r.rc:#x}); {r.describe()}")
+    # Rust's default panic exit code, when a panic escapes the C boundary.
+    if r.rc == 101:
+        raise Fail(f"gfpipe panicked (exit 101); {r.describe()}")
     if r.rc not in allow_rc:
         raise Fail(f"unexpected exit code {r.rc}; {r.describe()}")
     if b"internal error" in r.err:
         raise Fail(f"gfpipe panicked (internal error); {r.describe()}")
-    if b"panicked at" in r.err or b"RUST_BACKTRACE" in r.err:
+    if b"panicked at" in r.err or b"RUST_BACKTRACE" in r.err or b"' panicked" in r.err \
+            or b"stack overflow" in r.err:
         raise Fail(f"gfpipe panicked; {r.describe()}")
     lowered = r.err.lower()
     if b"passphrase:" in lowered and b"enter" in lowered:

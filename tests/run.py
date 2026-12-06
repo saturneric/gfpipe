@@ -63,7 +63,9 @@ while i < len(args):
         a, args[i + 1:i + 1] = name, [val]
     if a in ("--status-file", "-o", "--output", "-u", "-r", "--local-user", "--recipient",
              "--passphrase-file", "--passphrase-fd", "--status-fd", "--keypack", "--key-file",
-             "--keyid-format"):
+             "--keyid-format", "--default-key", "-R", "--hidden-recipient", "--encrypt-to",
+             "--hidden-encrypt-to", "--default-recipient", "--passphrase", "--digest-algo",
+             "--cipher-algo", "--compress-algo", "--pinentry-mode", "--log-file", "-z"):
         v = args[i + 1] if i + 1 < len(args) else ""
         if a == "--status-file":
             status_file = v
@@ -158,8 +160,13 @@ def main() -> int:
         print(f"gpg {'.'.join(map(str, t.gpg.version)) if t.gpg else 'missing'}; "
               f"sq {t.sq.version if t.sq else 'missing'}; git {'yes' if t.git else 'missing'}")
         gfp = proc.Gfpipe(str(exe), emulator, root, timeout)
-        v = gfp.run("version", pack=None)
-        print(v.out.decode(errors="replace").splitlines()[0] if v.out else "(no version)")
+        try:
+            v = gfp.run("version", pack=None)
+        except core.Fail as e:
+            print(f"error: gfpipe does not run: {e}", file=sys.stderr)
+            return 2
+        version = v.out.decode(errors="replace").splitlines()[0] if v.out else "(no version)"
+        print(version)
         start = time.monotonic()
         fx = fixtures.Fixtures(t, emulator + [str(pathlib.Path(a.gfpack_make).resolve())], root, gfp)
         fx.build()
@@ -177,7 +184,7 @@ def main() -> int:
         if failed:
             print(f"replay with: --seed {seed}")
         return 1 if failed else 0
-    except tools.ToolError as e:
+    except (tools.ToolError, core.Fail) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     finally:
