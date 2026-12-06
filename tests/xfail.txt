@@ -5,149 +5,35 @@
 # tests/run.py GFPIPE --gfpack-make ... --write-xfail --xfail-build TEXT
 #
 # Triaged against gfpipe built from GpgFrontend e7e128e2 (2026-12-06),
-# gfpipe sha256 deff332f0f15..., tier full, seeds 1, 2, 3 and 5.
-
-# gfpipe -c writes what gpg 2.4 can read: a v4 SKESK with an iterated and
-# salted S2K, and a SEIPD v1. gpg 2.4 reads no SEIPD v2.
-rfc9580/produce/should-symmetric-uses-argon2 compat: kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
-rfc9580/produce/should-symmetric-uses-seipd2 compat: kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
-
-# --- status-line injection: text an attacker controls is written into a
-# status line unescaped (gnupg doc/DETAILS: percent-escape, end at LF).
-status/inject/command-line-names bug: a recipient name with LF is echoed raw in INV_RECP, adding forged status lines
-status/inject/plaintext-name-cr bug: the literal data file name goes into PLAINTEXT with its CR unescaped (CVE-2018-12020 class)
-status/inject/plaintext-name-cr-signed bug: the literal data file name goes into PLAINTEXT with its CR unescaped (CVE-2018-12020 class)
-status/inject/plaintext-name-crlf bug: the literal data file name goes into PLAINTEXT with CR LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
-status/inject/plaintext-name-crlf-signed bug: the literal data file name goes into PLAINTEXT with CR LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
-status/inject/plaintext-name-lf bug: the literal data file name goes into PLAINTEXT with LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
-status/inject/plaintext-name-lf-signed bug: the literal data file name goes into PLAINTEXT with LF unescaped: forged GOODSIG/VALIDSIG lines (CVE-2018-12020)
-status/inject/plaintext-name-nul bug: a NUL in the literal data file name reaches the PLAINTEXT line
-status/inject/plaintext-name-nul-signed bug: a NUL in the literal data file name reaches the PLAINTEXT line
-status/inject/user-id-cr bug: a user ID with CR is written raw into GOODSIG (CVE-2018-12019 class)
-status/inject/user-id-lf bug: a user ID with LF is written raw into GOODSIG: a second, forged GOODSIG line (CVE-2018-12019 class)
-status/human/control-characters bug: terminal escapes, CR and U+202E from a user ID reach standard error raw; gpg escapes them
-
-# --- status lines that differ from gpg's (gnupg doc/DETAILS).
-status/decrypt/decryption-key-before-begin compat: DECRYPTION_KEY comes after BEGIN_DECRYPTION; gpg writes it before
-status/decrypt/plaintext-format-and-time compat: PLAINTEXT is always "62 0": gpg gives the literal packet's format and date
-status/inject/user-id-percent compat: the user ID in GOODSIG is not percent-escaped ('%' stays '%')
-status/sign/begin-signing-once compat: one BEGIN_SIGNING per signer; gpg writes one for all
-status/verify/errsig-without-issuer compat: ERRSIG for a signature without an issuer has an empty key ID field, so six fields
-status/verify/sig-id compat: no SIG_ID line; gpg writes one before GOODSIG
-status/verify/text-signature-class compat: VALIDSIG field 9 says 00 for a text (0x01) signature
-status/verify/validsig-fpr-when-only-issuer-keyid compat: VALIDSIG field 1 is the 16-digit key ID when the signature names no issuer fingerprint
-keystate/expired/not-a-signer-or-recipient compat: no INV_RECP line for an expired recipient (gpg writes INV_RECP 0)
-keystate/revoked/v4-primary-compromised/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v4-primary-retired/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v4-primary-superseded/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v4-primary-unspecified/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v6-primary-compromised/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v6-primary-retired/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v6-primary-superseded/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-keystate/revoked/v6-primary-unspecified/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
-
-# --- results reported as forgeries that are not.
-algo/key/bp256/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
-algo/key/bp384/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
-algo/key/bp512/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
-keystate/revoked/v4-subkey-compromised/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v4-subkey-retired/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v4-subkey-superseded/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v4-subkey-unspecified/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v6-subkey-compromised/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v6-subkey-retired/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v6-subkey-superseded/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-keystate/revoked/v6-subkey-unspecified/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
-
-# --- RFC 9580 5.2.3.31: after a soft revocation (key superseded or
-# retired) signatures made before it stay valid; gfpipe rejects them.
-keystate/revoked/v4-primary-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-keystate/revoked/v4-primary-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-keystate/revoked/v4-subkey-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
-keystate/revoked/v4-subkey-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
-keystate/revoked/v6-primary-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-keystate/revoked/v6-primary-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-keystate/revoked/v6-subkey-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
-keystate/revoked/v6-subkey-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
+# gfpipe sha256 deff332f0f15..., tier full, seeds 1, 2, 3 and 5; updated
+# for GpgFrontend 9dc3de37, with fixes to signature checking, status lines,
+# options and key lookup, and RFC 9580 put before gpg's behaviour. What
+# is left needs rPGP, or is a case where vectors disagree and RFC 9580
+# does not decide.
 
 # --- message structure (rPGP).
 sq/structure/v4-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
 sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
 
-# --- what gpg callers need and gfpipe lacks.
-algo/key/unsupported-among-others gap: one secp256k1 key in a keyring makes gfpack-make refuse the whole keyring
-caller/gopass/encrypt gap: --no-auto-check-trustdb, which gopass always passes, is an unknown option
-caller/maven/version-banner gap: --version does not start with "gpg (GnuPG) X.Y.Z", which maven-gpg-plugin parses
-caller/mutt/textmode-signature-survives-crlf compat: --textmode is ignored: signatures are binary (0x00) and break when MIME turns line ends into CRLF
-caller/python-gnupg/version gap: --list-config, which python-gnupg runs to learn the version, is an unknown option
-caller/sops/encrypt-decrypt gap: sops passes --no-default-keyring and --trusted-key; gfpipe refuses the first
-opt/ignored/max-output gap: --max-output is accepted and ignored: the whole plaintext is written
-
 # --- GnuPG's vectors (vectors/gnupg).
-vectors/gnupg/ecc-opaque-signed-256 compat: GnuPG's ecc.scm message ends its armor with four dashes; gpg reads it, gfpipe refuses the armor (RFC 9580 6.2 has five)
 vectors/gnupg/issue5120-key-0 compat: an Ed25519 secret MPI with leading zero octets is refused for its checksum, which matches the stored octets; gpg imports it (GnuPG issue 5120)
 
 # --- rPGP, Sequoia, sqv and RNP vectors.
-vectors/rnp/cleartext-sig-v10-first rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/cleartext-sig-v11-second rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/detached-sig-v10-first rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/detached-sig-v10-second rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/onepass-sig-v10-first rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/onepass-sig-v10-second rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/onepass-two-two rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/onepass-wrong-keyid rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/signed-expired-key rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rnp/signed-expired-sub rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
-vectors/rpgp/signature-unknown-versions-ignored rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
-vectors/rpgp/signature-unknown-versions-ignored-2 rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
 vectors/openpgp-interop/msg-gnupg-v1-002-decrypt gap: no ElGamal decryption, and gfpack-make cannot read the stub DSA/ElGamal secret key
 vectors/sequoia/enc-brainpoolP256r1 gap: no ECDH decryption over Brainpool curves
 vectors/sequoia/enc-brainpoolP384r1 gap: no ECDH decryption over Brainpool curves
 vectors/sequoia/enc-brainpoolP512r1 gap: no ECDH decryption over Brainpool curves
 vectors/sequoia/enc-elg gap: no ElGamal decryption (RFC 9580 12.6 still allows decrypting)
-vectors/sequoia/signed-1-notarized-by-ed25519 rfc: RFC 9580 5.4: a nested one-pass signature (notarization) is checked as if it covered only the literal data: BADSIG
-vectors/sequoia/sqv-bad-subkey bug: the signature is matched to an unbound copy of the subkey in another certificate and reported BADSIG from the wrong key
-vectors/sequoia/sqv-revoked-key_retired-f0-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/sequoia/sqv-revoked-superseded-f0-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/sequoia/sqv-revoked-key_retired-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/sequoia/sqv-revoked-key_retired-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/sequoia/sqv-revoked-superseded-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/sequoia/sqv-revoked-superseded-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
 
 # --- the OpenPGP interoperability test suite (vectors/interop-test-suite).
-vectors/interop-test-suite/detached-signatures-with-unknown-packets.sig23-sig4 rfc: a v23 signature next to a good v4 one gives ERRSIG NO_PUBKEY and exit 2; RFC 9580 5.2.5 has unknown signature versions ignored (gpg 2.4 also exits 2)
-vectors/interop-test-suite/detached-signatures-with-unknown-packets.sig4-sig23 rfc: a v23 signature next to a good v4 one gives ERRSIG NO_PUBKEY and exit 2; RFC 9580 5.2.5 has unknown signature versions ignored (gpg 2.4 also exits 2)
-vectors/interop-test-suite/messages-with-unknown-packets.pkesk3-seip-ops23-literal-sig23 rfc: decrypts, but reports the v23 OPS/signature as ERRSIG NO_PUBKEY and exits 2; RFC 9580 5.2.5 has unknown signature versions ignored (gpg 2.4 fails with no output)
-vectors/interop-test-suite/messages-with-unknown-packets.pkesk3-seip-ops23-ops3-literal-sig4-sig23 rfc: decrypts and verifies the v4 signature, but reports the v23 one as ERRSIG NO_PUBKEY and exits 2; RFC 9580 5.2.5 (gpg 2.4 fails with no output)
-vectors/interop-test-suite/messages-with-unknown-packets.pkesk3-seip-ops3-ops23-literal-sig23-sig4 rfc: decrypts and verifies the v4 signature, but reports the v23 one as ERRSIG NO_PUBKEY and exits 2; RFC 9580 5.2.5 (gpg 2.4 fails with no output)
-vectors/interop-test-suite/primary-key-binding-signatures.expired-backsig rfc: the embedded Primary Key Binding signature expired (2026-08-28) before the data signature (2026-11-28) but the signing subkey still verifies; RFC 9580 10.1.5 and 5.2.3.18 (gpg 2.4 accepts too)
-vectors/interop-test-suite/binding-signature-subpackets.pkb-critical-unknown-notation rfc: a backsig with an unknown critical notation still binds the signing subkey; RFC 9580 5.2.3.7/5.2.5 make it malformed (gpg 2.4 rejects it)
-vectors/interop-test-suite/binding-signature-subpackets.skb-fake-backsig-backsig rfc: a subkey binding with a fake backsig (by the primary) before the real one gives BADSIG; only the first embedded signature is tried (gpg 2.4: ERRSIG)
-vectors/interop-test-suite/temporary-validity.cert-b-sig-t3-now compat: the user ID was revoked by a revocation that expired at t3; a signature made after t3 gets BADSIG "the key may not make signatures", gpg 2.4 gives GOODSIG
 vectors/interop-test-suite/verify-using-certificate-with-unknown-subkey.ecdh-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a certificate whose extra ECDH subkey has an unknown curve in the small opaque encoding (InvalidPacketContent); gpg 2.4 cannot import it either
 vectors/interop-test-suite/verify-using-certificate-with-unknown-subkey.ecdsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a certificate whose extra ECDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent); gpg 2.4 cannot import it either
 vectors/interop-test-suite/verify-using-certificate-with-unknown-subkey.eddsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a certificate whose extra EdDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent); gpg 2.4 cannot import it either
 vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.ecdh-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra ECDH subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
 vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.ecdsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra ECDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
 vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.eddsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra EdDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
-vectors/interop-test-suite/non-encryption-recipients.encrypted-to-primary gap: decrypts a message encrypted to a v6 primary key not marked encryption-capable; the suite wants it refused
-vectors/interop-test-suite/non-encryption-recipients.encrypted-to-signing-subkey gap: decrypts a message encrypted to a v6 signing-only subkey; the suite wants it refused
-vectors/interop-test-suite/non-encryption-recipients.encrypted-to-auth-subkey gap: decrypts a message encrypted to a v6 authentication-only subkey; the suite wants it refused
-vectors/interop-test-suite/non-encryption-recipients.encrypted-to-subkey-with-empty-flags gap: decrypts a message encrypted to a v6 subkey with empty key flags; the suite wants it refused
-vectors/interop-test-suite/non-encryption-recipients.encrypted-to-subkey-with-unknown-flags gap: decrypts a message encrypted to a v6 subkey with only unknown key flags; the suite wants it refused
-vectors/interop-test-suite/non-encryption-recipients.encrypted-to-subkey-w-unknown-notation gap: decrypts a message encrypted to a v6 subkey not marked encryption-capable (unknown notation); the suite wants it refused
-vectors/interop-test-suite/mangled-message-using-the-cleartext-signature-framework.leading-line-with-text gap: a line of text before -----BEGIN PGP SIGNED MESSAGE----- is accepted (GOODSIG, exit 0); the suite wants it rejected since it may be taken as signed (gpg 2.4 accepts too; RFC 9580 7.1 is silent)
-vectors/interop-test-suite/detached-signature-with-subpackets.fake-issuer-issuer gap: only the first Issuer Key ID subpacket (a fake one) is tried: ERRSIG NO_PUBKEY, although the second names Bob's key (gpg 2.4 does the same)
-vectors/interop-test-suite/key-revocation-test-primary-key-signs-and-is-revoked-revoked-key-retired.t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/interop-test-suite/key-revocation-test-primary-key-signs-and-is-revoked-revoked-superseded.t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
-vectors/interop-test-suite/temporary-validity.cert-c-sig-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft (retired) revocation is REVKEYSIG, exit 1
 
 # --- go-crypto, GopenPGP and openpgp.js vectors.
 vectors/go-crypto/json-curve448rfc9580 rfc: RFC 9580 5.5.3: the checksum covers the stored X448 secret, but rPGP checks it against the clamped scalar and refuses a valid key
-vectors/go-crypto/json-p384 rfc: RFC 9580 5.2.3.2: an ECDSA P-384 signature over a 256-bit hash is reported good; the hash must be at least 384 bits
-vectors/go-crypto/recipient-unspecified compat: a PKESK with the wildcard key ID is not tried against the secret keys; gpg decrypts it (RFC 9580 5.1)
-vectors/go-crypto/expired-cross-sig rfc: RFC 9580 5.2.3.18: a signing subkey whose primary key binding signature had expired when it signed is still accepted (gpg accepts it too)
-vectors/openpgpjs/expired-backsig rfc: RFC 9580 5.2.3.18: a signing subkey whose primary key binding signature had expired when it signed is still accepted (gpg accepts it too)
-vectors/openpgpjs/unknown-version-cleartext rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
-vectors/openpgpjs/unknown-version-detached rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
-vectors/openpgpjs/two-passwords-gpg-fails compat: text-mode (u) literal data comes out with CRLF line ends; gpg and openpgp.js write LF (RFC 9580 5.9 SHOULD)
+vectors/go-crypto/recipient-unspecified compat: the keys are RSA-1024, which RFC 9580 12.4 forbids verifying with, so their subkey bindings cannot be checked and no subkey can decrypt; gpg decrypts it
+vectors/openpgpjs/two-passwords-gpg-fails compat: text-mode (u) literal data comes out with CRLF line ends; gpg and openpgp.js write LF, but the go-crypto, Sequoia and openpgp-interop vectors want the bytes as they are
