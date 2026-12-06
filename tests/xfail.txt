@@ -86,3 +86,7 @@ opt/ignored/max-output gap: --max-output is accepted and ignored: the whole plai
 # --- GnuPG's vectors (vectors/gnupg).
 vectors/gnupg/ecc-opaque-signed-256 compat: GnuPG's ecc.scm message ends its armor with four dashes; gpg reads it, gfpipe refuses the armor (RFC 9580 6.2 has five)
 vectors/gnupg/issue5120-key-0 compat: an Ed25519 secret MPI with leading zero octets is refused for its checksum, which matches the stored octets; gpg imports it (GnuPG issue 5120)
+
+# --- rPGP, Sequoia, sqv and RNP vectors.
+vectors/rpgp/signature-unknown-versions-ignored rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
+vectors/rpgp/signature-unknown-versions-ignored-2 rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2

@@ -1,0 +1,137 @@
+name	op	input	keys	passphrase	expect	output	flags
+# rPGP tests/rfc9580: tests/rfc9580.rs (rfc9580_decrypt_seipdv1_msg, _seipdv2_msg, _verify_csf,
+# _legacy_25519_illegal_in_v6). Every message is 'hello world\n'.
+rfc9580-v6-25519-annex-a-4-seipdv1	decrypt	rfc9580/v6-25519-annex-a-4/enc-seipdv1.msg	rfc9580/v6-25519-annex-a-4/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v6-25519-annex-a-4-seipdv2	decrypt	rfc9580/v6-25519-annex-a-4/enc-seipdv2.msg	rfc9580/v6-25519-annex-a-4/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v6-25519-annex-a-4-csf	verify	rfc9580/v6-25519-annex-a-4/csf.msg	rfc9580/v6-25519-annex-a-4/tsk.asc	-	good:CB186C4F0609A697E4D52DFA6C722B0C1F1E27C18A56708F6525EC27BAD9ACC9	text:hello world\n	-
+rfc9580-v6-ed448-x448-seipdv1	decrypt	rfc9580/v6-ed448-x448/enc-seipdv1.msg	rfc9580/v6-ed448-x448/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v6-ed448-x448-seipdv2	decrypt	rfc9580/v6-ed448-x448/enc-seipdv2.msg	rfc9580/v6-ed448-x448/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v6-ed448-x448-csf	verify	rfc9580/v6-ed448-x448/csf.msg	rfc9580/v6-ed448-x448/tsk.asc	-	good:87D0E62B8E5F944C0091C22BCF6A99F1732C81D587FBA861501293573A701B2D	text:hello world\n	-
+rfc9580-v6-ed25519-x448-seipdv1	decrypt	rfc9580/v6-ed25519-x448/enc-seipdv1.msg	rfc9580/v6-ed25519-x448/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v6-ed25519-x448-seipdv2	decrypt	rfc9580/v6-ed25519-x448/enc-seipdv2.msg	rfc9580/v6-ed25519-x448/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v6-ed25519-x448-csf	verify	rfc9580/v6-ed25519-x448/csf.msg	rfc9580/v6-ed25519-x448/tsk.asc	-	good:01350F1FA306D666FD993704C7E529E8FCC5DC0C476BBD1AD2C49136FFA7758F	text:hello world\n	full
+rfc9580-v6-rsa-seipdv1	decrypt	rfc9580/v6-rsa/enc-seipdv1.msg	rfc9580/v6-rsa/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v6-rsa-seipdv2	decrypt	rfc9580/v6-rsa/enc-seipdv2.msg	rfc9580/v6-rsa/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v6-rsa-csf	verify	rfc9580/v6-rsa/csf.msg	rfc9580/v6-rsa/tsk.asc	-	good:07B5CE3B900EC2BC207F05AD1BA71037170B5DFA2542E4E36621D329F1177AAB	text:hello world\n	full
+rfc9580-v6-nistp-seipdv1	decrypt	rfc9580/v6-nistp/enc-seipdv1.msg	rfc9580/v6-nistp/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v6-nistp-seipdv2	decrypt	rfc9580/v6-nistp/enc-seipdv2.msg	rfc9580/v6-nistp/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v6-nistp-csf	verify	rfc9580/v6-nistp/csf.msg	rfc9580/v6-nistp/tsk.asc	-	good:8940A832040D070DF04923AE6DF89075BC41D8D67B970E243D2C5BF23135B199	text:hello world\n	full
+rfc9580-v4-ed25519-x25519-seipdv1	decrypt	rfc9580/v4-ed25519-x25519/enc-seipdv1.msg	rfc9580/v4-ed25519-x25519/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v4-ed25519-x25519-seipdv2	decrypt	rfc9580/v4-ed25519-x25519/enc-seipdv2.msg	rfc9580/v4-ed25519-x25519/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v4-ed25519-x25519-csf	verify	rfc9580/v4-ed25519-x25519/csf.msg	rfc9580/v4-ed25519-x25519/tsk.asc	-	good:0983F61D7BFA0843C07243C9A99D2DDA8CC73AD3	text:hello world\n	-
+rfc9580-v4-rsa-seipdv2	decrypt	rfc9580/v4-rsa/enc-seipdv2.msg	rfc9580/v4-rsa/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v4-nistp-seipdv2	decrypt	rfc9580/v4-nistp/enc-seipdv2.msg	rfc9580/v4-nistp/tsk.asc	-	decrypt	text:hello world\n	full
+rfc9580-v4-legacy-seipdv2	decrypt	rfc9580/v4-legacy/enc-seipdv2.msg	rfc9580/v4-legacy/tsk.asc	-	decrypt	text:hello world\n	-
+rfc9580-v6-legacy-25519-key-refused	keys	rfc9580/v6-legacy_illegal/tsk.asc	-	-	pack-refused	-	ref=RFC 9580 9.2: v6 keys MUST NOT use the Ed25519Legacy/Curve25519Legacy OIDs
+short-x25519-pkesk-not-decrypted	decrypt	extracted/short-x25519-pkesk-seipdv2.pgp	rfc9580/v6-25519-annex-a-4/tsk.asc	-	notdecrypted	-	ref=GHSA-939f-rrrj-p2pc;note=PKESK v6 with a 1-byte X25519 ciphertext (message_test.rs short_x25519_pkesk)
+# PQC: tests/pqc.rs (draft-ietf-openpgp-pqc sample data). Messages and signatures are over 'Testing\n'.
+pqc-v4-eddsa-secret-key	keys	pqc/v4-eddsa-sample-sk.asc	-	-	pack-ok	-	full
+pqc-v4-eddsa-public-key	keys	pqc/v4-eddsa-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v4-eddsa-message-v1	decrypt	pqc/v4-eddsa-sample-message-v1.asc	pqc/v4-eddsa-sample-sk.asc	-	good:342E5DB2DE345215CB2C944F7102FFED3B9CF12D	text:Testing\n	full
+pqc-v4-eddsa-message-v2	decrypt	pqc/v4-eddsa-sample-message-v2.asc	pqc/v4-eddsa-sample-sk.asc	-	good:342E5DB2DE345215CB2C944F7102FFED3B9CF12D	text:Testing\n	full
+pqc-v6-eddsa-secret-key	keys	pqc/v6-eddsa-sample-sk.asc	-	-	pack-ok	-	-
+pqc-v6-eddsa-public-key	keys	pqc/v6-eddsa-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v6-eddsa-message	decrypt	pqc/v6-eddsa-sample-message.asc	pqc/v6-eddsa-sample-sk.asc	-	good:C789E17D9DBDCA7B3C833A3C063FEB0353F80AD911FE27868FB0645DF803E947	text:Testing\n	-
+pqc-v6-mldsa-65-secret-key	keys	pqc/v6-mldsa-65-sample-sk.asc	-	-	pack-ok	-	-
+pqc-v6-mldsa-65-public-key	keys	pqc/v6-mldsa-65-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v6-mldsa-65-message	decrypt	pqc/v6-mldsa-65-sample-message.asc	pqc/v6-mldsa-65-sample-sk.asc	-	good:A3E2E14B6A493FF930FB27321F125E9A6880338BE9FB7DA3AE065EA65793242F	text:Testing\n	-
+pqc-v6-mldsa-65-detached	detached	pqc/v6-mldsa-65-sample-signature.asc+pqc/testing.txt	pqc/v6-mldsa-65-sample-pk.asc	-	good:A3E2E14B6A493FF930FB27321F125E9A6880338BE9FB7DA3AE065EA65793242F	-	-
+pqc-v6-mldsa-65-detached-wrong-data	detached	pqc/v6-mldsa-65-sample-signature.asc+pqc/xxx.txt	pqc/v6-mldsa-65-sample-pk.asc	-	bad	-	-
+pqc-v6-mldsa-87-secret-key	keys	pqc/v6-mldsa-87-sample-sk.asc	-	-	pack-ok	-	full
+pqc-v6-mldsa-87-public-key	keys	pqc/v6-mldsa-87-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v6-mldsa-87-message	decrypt	pqc/v6-mldsa-87-sample-message.asc	pqc/v6-mldsa-87-sample-sk.asc	-	good:0D7A8BE1410CD68EED4845AB487B4B4CFAECD8EBAD1A1166A84230499200EE20	text:Testing\n	full
+pqc-v6-mldsa-87-detached	detached	pqc/v6-mldsa-87-sample-signature.asc+pqc/testing.txt	pqc/v6-mldsa-87-sample-pk.asc	-	good:0D7A8BE1410CD68EED4845AB487B4B4CFAECD8EBAD1A1166A84230499200EE20	-	full
+pqc-v6-mldsa-87-detached-wrong-data	detached	pqc/v6-mldsa-87-sample-signature.asc+pqc/xxx.txt	pqc/v6-mldsa-87-sample-pk.asc	-	bad	-	full
+pqc-v6-slhdsa-128s-secret-key	keys	pqc/v6-slhdsa-128s-sample-sk.asc	-	-	pack-ok	-	full
+pqc-v6-slhdsa-128s-public-key	keys	pqc/v6-slhdsa-128s-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v6-slhdsa-128s-message	decrypt	pqc/v6-slhdsa-128s-sample-message.asc	pqc/v6-slhdsa-128s-sample-sk.asc	-	good:EED4D13FC36C78E48276A93233339C4DD230FD5F6F5C5B82C63D5C0B5E361D92	text:Testing\n	full
+pqc-v6-slhdsa-128s-detached	detached	pqc/v6-slhdsa-128s-sample-signature.asc+pqc/testing.txt	pqc/v6-slhdsa-128s-sample-pk.asc	-	good:EED4D13FC36C78E48276A93233339C4DD230FD5F6F5C5B82C63D5C0B5E361D92	-	full
+pqc-v6-slhdsa-128s-detached-wrong-data	detached	pqc/v6-slhdsa-128s-sample-signature.asc+pqc/xxx.txt	pqc/v6-slhdsa-128s-sample-pk.asc	-	bad	-	full
+pqc-v6-slhdsa-128f-secret-key	keys	pqc/v6-slhdsa-128f-sample-sk.asc	-	-	pack-ok	-	full
+pqc-v6-slhdsa-128f-public-key	keys	pqc/v6-slhdsa-128f-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v6-slhdsa-128f-detached	detached	pqc/v6-slhdsa-128f-sample-signature.asc+pqc/testing.txt	pqc/v6-slhdsa-128f-sample-pk.asc	-	good:D54E0307021169F7B88BEB2B76E3AAD0E114BE1A8F982D74DBA9CA51D03537F4	-	full
+pqc-v6-slhdsa-128f-detached-wrong-data	detached	pqc/v6-slhdsa-128f-sample-signature.asc+pqc/xxx.txt	pqc/v6-slhdsa-128f-sample-pk.asc	-	bad	-	full
+pqc-v6-slhdsa-256s-secret-key	keys	pqc/v6-slhdsa-256s-sample-sk.asc	-	-	pack-ok	-	full
+pqc-v6-slhdsa-256s-public-key	keys	pqc/v6-slhdsa-256s-sample-pk.asc	-	-	pack-ok	-	full
+pqc-v6-slhdsa-256s-detached	detached	pqc/v6-slhdsa-256s-sample-signature.asc+pqc/testing.txt	pqc/v6-slhdsa-256s-sample-pk.asc	-	good:72FFF84863AEBA67F0D1D7691173247DD427533B9D7EE76011C6F77F2CE9FA7A	-	full
+pqc-v6-slhdsa-256s-detached-wrong-data	detached	pqc/v6-slhdsa-256s-sample-signature.asc+pqc/xxx.txt	pqc/v6-slhdsa-256s-sample-pk.asc	-	bad	-	full
+# Locked and unusual secret keys: tests/key_test.rs (test_locked_v6_go, test_locked_v6_sq,
+# test_unlock_legacycfb_aes256, test_unlock_malleablecfb, test_short_ed25519, test_non_standard_rsa_modulus).
+locked-v6-ed448-argon2-key-go	keys	locked-tsk-go.asc	-	password	pack-ok	-	-
+locked-v6-ed25519-key-sq	keys	locked-tsk-sq.asc	-	password	pack-ok	-	full
+s2k-legacy-cfb-aes256-key	keys	s2k/legacy_cfb_aes256.asc	-	password	pack-ok	-	full
+s2k-malleable-cfb-key	keys	s2k/malleable_cfb.asc	-	password	pack-ok	-	full
+weird-ed25519-31-byte-scalar-gpg-sig	detached	weird/ed25519-key-with-31-byte-private-key-scalar.sig+weird/test.data	weird/ed25519-key-with-31-byte-private-key-scalar.asc	-	good:22DFED3BF741288F0FD8BE18BB52F2C4D07B1775	-	-
+weird-rsa-exponent-257-gpg-sig	detached	weird/rsa-key-with-modulus-e-257.sig+weird/test.data	weird/rsa-key-with-modulus-e-257.asc	-	good:430EECB5857BB39486B88424DE36A71A58DE491F	-	full
+# GnuPG's ECC sample keys (tests/openpgp/samplekeys, via rPGP): key_test.rs openpgp_key! entries and
+# private_ecc{1,2,3}_verify. Passphrase 'ecc'. -2-sec and -3-sec carry no self-signatures.
+ecc-sample-1-p256-public	keys	openpgp/samplekeys/ecc-sample-1-pub.asc	-	-	pack-ok	-	full
+ecc-sample-2-p384-public	keys	openpgp/samplekeys/ecc-sample-2-pub.asc	-	-	pack-ok	-	full
+ecc-sample-3-p521-public	keys	openpgp/samplekeys/ecc-sample-3-pub.asc	-	-	pack-ok	-	full
+ecc-sample-1-p256-secret	keys	openpgp/samplekeys/ecc-sample-1-sec.asc	-	ecc	pack-ok	-	full
+ecc-sample-2-p384-secret-no-self-signatures	keys	openpgp/samplekeys/ecc-sample-2-sec.asc	-	ecc	pack-ok	-	full;note=parses (openpgp_key! entry). Its User ID and subkey are unbound, which this row does not check
+ecc-sample-3-p521-secret-no-self-signatures	keys	openpgp/samplekeys/ecc-sample-3-sec.asc	-	ecc	pack-ok	-	full;note=parses (openpgp_key! entry). Its User ID and subkey are unbound, which this row does not check
+ecc-sample-4-secp256k1-public	keys	openpgp/samplekeys/ecc-sample-4-pub.asc	-	-	pack-ok	-	note=ECDSA over secp256k1 is supported (only its ECDH is not)
+ecc-sample-4-secp256k1-secret	keys	openpgp/samplekeys/ecc-sample-4-sec.asc	-	ecc	pack-ok	-	full;note=ECDSA over secp256k1 is supported (only its ECDH is not)
+# Brainpool and unknown curves: key_test.rs test_ecdh_unknown_brainpool_*, test_unknown_ecdh_curve_*, test_bp_ecdsa_*, test_bp_eddsa_*.
+brainpool-ecdh-subkey-public	keys	ecdh/brainpool/public.asc	-	-	pack-ok	-	-
+brainpool-ecdh-subkey-locked	keys	ecdh/brainpool/locked-sec.asc	-	password	pack-ok	-	full
+brainpool-ecdh-subkey-unlocked	keys	ecdh/brainpool/unlocked-sec.asc	-	-	pack-ok	-	full
+ecdh-unknown-curve-oid-secret	keys	ecdh/unknown_oid_sec.asc	-	-	pack-ok	-	full
+ecdh-malformed-curve-oid-secret	keys	ecdh/unknown_oid_malformed_sec.asc	-	-	pack-refused	-	-
+brainpool-ecdsa-primary-public	keys	ecdsa/bp256.pub	-	-	pack-ok	-	full
+brainpool-ecdsa-primary-secret	keys	ecdsa/bp256.sec	-	-	pack-ok	-	full
+hacked-eddsa-brainpool-public	keys	eddsa/bp256.pub	-	-	pack-ok	-	full;note=parses (test_bp_eddsa_*). Its self-signatures cannot verify, which this row does not check
+hacked-eddsa-brainpool-secret	keys	eddsa/bp256.sec	-	-	pack-ok	-	full;note=parses (test_bp_eddsa_*). Its self-signatures cannot verify, which this row does not check
+# Other keys: key_test.rs load_adsk_pub/_sec, carol.rs, large_rsa.rs test_rsa_8192.
+adsk-public	keys	adsk.pub.asc	-	-	pack-ok	-	full
+adsk-secret	keys	adsk.sec.asc	-	-	pack-ok	-	-
+carol-dsa-elgamal-public	keys	carol.pub.asc	-	-	pack-ok	-	full
+carol-dsa-elgamal-secret	keys	carol.sec.asc	-	-	pack-ok	-	full
+rsa8k-public	keys	rsa8k/rsa8k.pub.asc	-	-	pack-ok	-	full
+rsa8k-secret	keys	rsa8k/rsa8k.sec.asc	-	-	pack-ok	-	full
+# hsm-test.rs card_decrypt: the same messages, decrypted with the software keys. Plaintext 'foo bar'.
+hsm-rsa4096-decrypt	decrypt	unit-tests/hsm/msg-to-alice4096.enc	unit-tests/hsm/alice-rsa4096.priv	-	decrypt	text:foo bar	full
+hsm-curve25519-decrypt	decrypt	unit-tests/hsm/msg-to-bob25519.enc	unit-tests/hsm/bob-curve25519.priv	-	decrypt	text:foo bar	-
+# Messages: message_test.rs (wildcard_id_decrypt, skesk_decrypt, binary_msg_password, test_signature_leniency,
+# test_unknown_hash, test_unknown_one_pass, test_two_signed_messages), tests/gnupg.rs (OCB). Bob is tests/vectors/rpgp/bob.sec.asc.
+wildcard-recipient-decrypt	decrypt	wildcard.msg	bob.sec.asc	-	decrypt	text:Hello World :)	-
+skesk-password-decrypt	decrypt	sym-password.msg	-	password	decrypt	text:hello world	-
+skesk-password-wrong	decrypt	sym-password.msg	-	wrong	notdecrypted	-	-
+skesk-binary-compressed-decrypt	decrypt	binary_password.pgp	-	1234	decrypt	sha256:e7ec6c83de073d7acea953c3eecef36c3233e89dda324a0a3c3c97f584663f04	full;note=plaintext is rPGP's README.md (digest from gpg's decryption)
+signature-unknown-hash-99-not-good	decrypt	message_other_hash.asc	bob.sec.asc	-	notgood	-	note=decrypts in rPGP (a signature that cannot be checked is not good)
+signature-unknown-hash-99-2-not-good	decrypt	sigs/unknown_hash.sig.asc	bob.sec.asc	-	notgood	-	full
+signature-unknown-pubkey-algo-99-not-good	decrypt	message_other_pub_algo.asc	bob.sec.asc	-	notgood	-	note=decrypts in rPGP (a signature that cannot be checked is not good)
+signature-unknown-versions-ignored	decrypt	message_future_signature.asc	bob.sec.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	text:Encrypted, signed message.	ref=RFC 9580 5.2 and 5.4 (unknown versions ignored)
+signature-unknown-versions-ignored-2	decrypt	sigs/unknown_one_pass.sig.asc	bob.sec.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	text:Encrypted, signed message.	full;ref=RFC 9580 5.2 and 5.4
+two-signed-messages-concatenated	verify	two_signed.asc	bob.sec.asc	-	notgood	-	ref=RFC 9580 10.3
+ocb-tag20-gnupg-refused	decrypt	gnupg/msg_to_bob.asc	bob.sec.asc	-	notdecrypted	-	note=gfpipe policy: GnuPG OCB packet (tag 20) refused
+ocb-tag20-gnupg-multi-chunk-refused	decrypt	gnupg/msg_to_bob_multi_chunk.asc	bob.sec.asc	-	notdecrypted	-	full;note=gfpipe policy
+# Cleartext: any_test.rs (load_csf, load_empty_csf, load_csf_starts_with_newline), src/composed/cleartext.rs tests
+# (test_cleartext_interop_testsuite_*, test_verify_csf_puppet, test_csf_openpgp_js_mixed_line_endings), and
+# message_test.rs test_text_signature_normalization.
+csf-hello-world	verify	unit-tests/csf/msg.csf	unit-tests/csf/alice.pub.asc	-	good:BF5D973EC5C424B54AA1ED1EB70762D340943A0C	-	full
+csf-empty-text	verify	unit-tests/csf/empty.csf	unit-tests/csf/alice.pub.asc	-	good:BF5D973EC5C424B54AA1ED1EB70762D340943A0C	-	-
+csf-starts-with-newline	verify	unit-tests/csf/starts-with-newline.csf	unit-tests/csf/alice.pub.asc	-	good:BF5D973EC5C424B54AA1ED1EB70762D340943A0C	text:\ntest\n	-
+csf-interop-good	verify	unit-tests/cleartext-msg-01.asc	bob.sec.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	-	-
+csf-interop-trailing-text	verify	unit-tests/cleartext-msg-01-fail.asc	bob.sec.asc	-	notgood	-	note=test_cleartext_interop_testsuite_1_fail: text after the END line
+csf-interop-leading-text	verify	unit-tests/cleartext-msg-02-fail.asc	bob.sec.asc	-	good	-	note=rPGP refuses text before the BEGIN line but gpg accepts it and RFC 9580 7 is silent (only the signed text comes out)
+csf-openpgpjs-mixed-line-endings	verify	extracted/csf-openpgpjs-mixed-line-endings.asc	bob.sec.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	-	full
+csf-puppet-inrelease-expired-key	verify	unit-tests/csf-puppet/InRelease	unit-tests/csf-puppet/DEB-GPG-KEY-puppet-20250406	-	expkeysig	-	full;note=signed 2024-10-22, the key expired 2025-04-06
+text-signature-crlf-normalization	verify	unit-tests/text_signature_normalization.msg	unit-tests/text_signature_normalization_alice.key	-	good:EA98F4AC913EDCCB25FCA6A5F1AC9B15FAFB5860	text:foo\nbar\r\nbaz	ref=RFC 9580 5.2.1.2 (type 0x01 hashes CRLF-normalized text)
+# Malformed, fuzz and mock-PQ inputs: key_test.rs test_non_canonical_mpi_in_backsig (default features),
+# message_test.rs fuzz_msg_reader, fuzz_msg_reader_fail, test_mock_pq_cert_leniency_*.
+malformed-non-canonical-mpi-backsig	keys	malformed/non-canonical-mpi-backsig.pub.asc	-	-	pack-refused	-	-
+fuzz-7585e756-verify	verify	fuzz/minimized-from-7585e756306047aba2218ebf70b24c6373e82e2a	bob.sec.asc	-	notgood	-	-
+fuzz-7585e756-decrypt	decrypt	fuzz/minimized-from-7585e756306047aba2218ebf70b24c6373e82e2a	bob.sec.asc	-	notdecrypted	-	-
+fuzz-82b02bba-verify	verify	fuzz/minimized-from-82b02bbac39a10c7b98d020f78153ffb75c94607	bob.sec.asc	-	notgood	-	full
+fuzz-82b02bba-decrypt	decrypt	fuzz/minimized-from-82b02bbac39a10c7b98d020f78153ffb75c94607	bob.sec.asc	-	notdecrypted	-	full
+fuzz-1b1482d1-many-ops-verify	verify	fuzz/crash-1b1482d11c52075aabfc75256626a56c607787f3	bob.sec.asc	-	refused	-	-
+fuzz-1b1482d1-many-ops-decrypt	decrypt	fuzz/crash-1b1482d11c52075aabfc75256626a56c607787f3	bob.sec.asc	-	refused	-	full
+fuzz-e2a02fea-many-ops-verify	verify	fuzz/minimized-from-e2a02fea22523e47a4d74b66bda8f455533bcfbb	bob.sec.asc	-	refused	-	full
+fuzz-e2a02fea-many-ops-decrypt	decrypt	fuzz/minimized-from-e2a02fea22523e47a4d74b66bda8f455533bcfbb	bob.sec.asc	-	refused	-	full
+mock-pq-unknown-algo-subkey-key	keys	mock_pq/unknown_algo_mpi.pub.asc	-	-	pack-ok	-	-
+mock-pq-unknown-algo-subkey-verify	verify	unit-tests/cleartext-msg-01.asc	mock_pq/unknown_algo_mpi.pub.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	-	note=Bob's primary with an algorithm-99 subkey, which is ignored
+mock-pq-ecdh-opaque-subkey-key	keys	mock_pq/ecdh_opaque_small.pub.asc	-	-	pack-refused	-	full;note=rPGP rejects the certificate (test asserts is_err)
+mock-pq-ecdsa-opaque-subkey-key	keys	mock_pq/ecdsa_opaque_small.pub.asc	-	-	pack-refused	-	note=rPGP rejects the certificate (test asserts is_err)
+mock-pq-eddsa-opaque-subkey-key	keys	mock_pq/eddsa_opaque_small.pub.asc	-	-	pack-refused	-	full;note=rPGP rejects the certificate (test asserts is_err)
