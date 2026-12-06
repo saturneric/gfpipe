@@ -114,6 +114,34 @@ vectors/sequoia/sqv-revoked-key_retired-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signa
 vectors/sequoia/sqv-revoked-superseded-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
 vectors/sequoia/sqv-revoked-superseded-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
 
+# --- the OpenPGP interoperability test suite (vectors/interop-test-suite).
+vectors/interop-test-suite/detached-signatures-with-unknown-packets.sig23-sig4 rfc: a v23 signature next to a good v4 one gives ERRSIG NO_PUBKEY and exit 2; RFC 9580 5.2.5 has unknown signature versions ignored (gpg 2.4 also exits 2)
+vectors/interop-test-suite/detached-signatures-with-unknown-packets.sig4-sig23 rfc: a v23 signature next to a good v4 one gives ERRSIG NO_PUBKEY and exit 2; RFC 9580 5.2.5 has unknown signature versions ignored (gpg 2.4 also exits 2)
+vectors/interop-test-suite/messages-with-unknown-packets.pkesk3-seip-ops23-literal-sig23 rfc: decrypts, but reports the v23 OPS/signature as ERRSIG NO_PUBKEY and exits 2; RFC 9580 5.2.5 has unknown signature versions ignored (gpg 2.4 fails with no output)
+vectors/interop-test-suite/messages-with-unknown-packets.pkesk3-seip-ops23-ops3-literal-sig4-sig23 rfc: decrypts and verifies the v4 signature, but reports the v23 one as ERRSIG NO_PUBKEY and exits 2; RFC 9580 5.2.5 (gpg 2.4 fails with no output)
+vectors/interop-test-suite/messages-with-unknown-packets.pkesk3-seip-ops3-ops23-literal-sig23-sig4 rfc: decrypts and verifies the v4 signature, but reports the v23 one as ERRSIG NO_PUBKEY and exits 2; RFC 9580 5.2.5 (gpg 2.4 fails with no output)
+vectors/interop-test-suite/primary-key-binding-signatures.expired-backsig rfc: the embedded Primary Key Binding signature expired (2026-08-28) before the data signature (2026-11-28) but the signing subkey still verifies; RFC 9580 10.1.5 and 5.2.3.18 (gpg 2.4 accepts too)
+vectors/interop-test-suite/binding-signature-subpackets.pkb-critical-unknown-notation rfc: a backsig with an unknown critical notation still binds the signing subkey; RFC 9580 5.2.3.7/5.2.5 make it malformed (gpg 2.4 rejects it)
+vectors/interop-test-suite/binding-signature-subpackets.skb-fake-backsig-backsig rfc: a subkey binding with a fake backsig (by the primary) before the real one gives BADSIG; only the first embedded signature is tried (gpg 2.4: ERRSIG)
+vectors/interop-test-suite/temporary-validity.cert-b-sig-t3-now compat: the user ID was revoked by a revocation that expired at t3; a signature made after t3 gets BADSIG "the key may not make signatures", gpg 2.4 gives GOODSIG
+vectors/interop-test-suite/verify-using-certificate-with-unknown-subkey.ecdh-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a certificate whose extra ECDH subkey has an unknown curve in the small opaque encoding (InvalidPacketContent); gpg 2.4 cannot import it either
+vectors/interop-test-suite/verify-using-certificate-with-unknown-subkey.ecdsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a certificate whose extra ECDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent); gpg 2.4 cannot import it either
+vectors/interop-test-suite/verify-using-certificate-with-unknown-subkey.eddsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a certificate whose extra EdDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent); gpg 2.4 cannot import it either
+vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.ecdh-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra ECDH subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
+vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.ecdsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra ECDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
+vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.eddsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra EdDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
+vectors/interop-test-suite/non-encryption-recipients.encrypted-to-primary gap: decrypts a message encrypted to a v6 primary key not marked encryption-capable; the suite wants it refused
+vectors/interop-test-suite/non-encryption-recipients.encrypted-to-signing-subkey gap: decrypts a message encrypted to a v6 signing-only subkey; the suite wants it refused
+vectors/interop-test-suite/non-encryption-recipients.encrypted-to-auth-subkey gap: decrypts a message encrypted to a v6 authentication-only subkey; the suite wants it refused
+vectors/interop-test-suite/non-encryption-recipients.encrypted-to-subkey-with-empty-flags gap: decrypts a message encrypted to a v6 subkey with empty key flags; the suite wants it refused
+vectors/interop-test-suite/non-encryption-recipients.encrypted-to-subkey-with-unknown-flags gap: decrypts a message encrypted to a v6 subkey with only unknown key flags; the suite wants it refused
+vectors/interop-test-suite/non-encryption-recipients.encrypted-to-subkey-w-unknown-notation gap: decrypts a message encrypted to a v6 subkey not marked encryption-capable (unknown notation); the suite wants it refused
+vectors/interop-test-suite/mangled-message-using-the-cleartext-signature-framework.leading-line-with-text gap: a line of text before -----BEGIN PGP SIGNED MESSAGE----- is accepted (GOODSIG, exit 0); the suite wants it rejected since it may be taken as signed (gpg 2.4 accepts too; RFC 9580 7.1 is silent)
+vectors/interop-test-suite/detached-signature-with-subpackets.fake-issuer-issuer gap: only the first Issuer Key ID subpacket (a fake one) is tried: ERRSIG NO_PUBKEY, although the second names Bob's key (gpg 2.4 does the same)
+vectors/interop-test-suite/key-revocation-test-primary-key-signs-and-is-revoked-revoked-key-retired.t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/interop-test-suite/key-revocation-test-primary-key-signs-and-is-revoked-revoked-superseded.t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/interop-test-suite/temporary-validity.cert-c-sig-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft (retired) revocation is REVKEYSIG, exit 1
+
 # --- go-crypto, GopenPGP and openpgp.js vectors.
 vectors/go-crypto/json-curve448rfc9580 rfc: RFC 9580 5.5.3: the checksum covers the stored X448 secret, but rPGP checks it against the clamped scalar and refuses a valid key
 vectors/go-crypto/json-p384 rfc: RFC 9580 5.2.3.2: an ECDSA P-384 signature over a 256-bit hash is reported good; the hash must be at least 384 bits
