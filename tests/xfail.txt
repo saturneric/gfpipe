@@ -88,6 +88,16 @@ vectors/gnupg/ecc-opaque-signed-256 compat: GnuPG's ecc.scm message ends its arm
 vectors/gnupg/issue5120-key-0 compat: an Ed25519 secret MPI with leading zero octets is refused for its checksum, which matches the stored octets; gpg imports it (GnuPG issue 5120)
 
 # --- rPGP, Sequoia, sqv and RNP vectors.
+vectors/rnp/cleartext-sig-v10-first rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/cleartext-sig-v11-second rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/detached-sig-v10-first rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/detached-sig-v10-second rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/onepass-sig-v10-first rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/onepass-sig-v10-second rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/onepass-two-two rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/onepass-wrong-keyid rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/signed-expired-key rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
+vectors/rnp/signed-expired-sub rfc: RFC 9580 5.2.3.18: a Signature Expiration Time of 0 means it never expires; gfpipe reports EXPSIG, exit 1
 vectors/rpgp/signature-unknown-versions-ignored rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
 vectors/rpgp/signature-unknown-versions-ignored-2 rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
 vectors/openpgp-interop/msg-gnupg-v1-002-decrypt gap: no ElGamal decryption, and gfpack-make cannot read the stub DSA/ElGamal secret key
