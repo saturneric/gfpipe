@@ -272,9 +272,9 @@ class Fixtures:
         # GnuPG's demo keys, for its vendored vectors.
         g = VECTORS / "gnupg"
         demo = split_keys(read_key_material(g / "pubdemo.asc"))
-        demo += split_keys(read_key_material(g / "ed25519-cv25519-sample-1.asc"))
+        demo += split_keys(read_key_material(g / "samplekeys" / "ed25519-cv25519-sample-1.asc"))
         self.package("gnupg-demo", self._write_all("demo", demo))
-        alpha = split_keys(read_key_material(g / "alpha_seckey.asc"))
+        alpha = split_keys(read_key_material(g / "armor" / "alpha_seckey.asc"))
         self.package("gnupg-alpha", self._write_all("alpha", alpha))
 
         # RFC 9580 Appendix A keys.

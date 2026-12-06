@@ -1,0 +1,115 @@
+name	op	input	keys	passphrase	expect	output	flags
+# ecc.scm: NIST P-256/384/521 sample keys (passphrase "ecc") and its six messages
+ecc-sample-1-pub	keys	samplekeys/ecc-sample-1-pub.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
+ecc-sample-2-pub	keys	samplekeys/ecc-sample-2-pub.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
+ecc-sample-3-pub	keys	samplekeys/ecc-sample-3-pub.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
+ecc-sample-1-sec	keys	samplekeys/ecc-sample-1-sec.asc	-	-	pack-ok	-	ref=gnupg ecc.scm
+ecc-opaque-signed-256	verify	ecc/msg_opaque_signed_256.asc	samplekeys/ecc-sample-1-pub.asc	-	good:502D1A5365D1C0CAA69945390BA52DF0BAA59D9C	text:This is one line\n	ref=gnupg ecc.scm;note=as GnuPG ships it, with a four-dash armor tail line that gpg accepts
+ecc-opaque-signed-256-tail-fixed	verify	derived/msg_opaque_signed_256-tail-fixed.asc	samplekeys/ecc-sample-1-pub.asc	-	good:502D1A5365D1C0CAA69945390BA52DF0BAA59D9C	text:This is one line\n	ref=gnupg ecc.scm;note=the same message with the armor tail of RFC 9580 6.2
+ecc-opaque-signed-384	verify	ecc/msg_opaque_signed_384.asc	samplekeys/ecc-sample-2-pub.asc	-	notgood	-	ref=gnupg ecc.scm, RFC 9580 5.2.3.2;note=PGP Command Line 10: a v3 ECDSA signature with SHA-384, which RFC 9580 5.2.3.2 forbids (gpg still verifies it)
+ecc-opaque-signed-521	verify	ecc/msg_opaque_signed_521.asc	samplekeys/ecc-sample-3-pub.asc	-	notgood	-	ref=gnupg ecc.scm, RFC 9580 5.2.3.2;note=PGP Command Line 10: a v3 ECDSA signature with SHA-512, which RFC 9580 5.2.3.2 forbids (gpg still verifies it)
+ecc-encrypted-256	decrypt	ecc/msg_encrypted_256.asc	samplekeys/ecc-sample-1-sec.asc	ecc	decrypt	text:This is one line\n	ref=gnupg ecc.scm
+ecc-encrypted-384	decrypt	ecc/msg_encrypted_384.asc	derived/ecc-sample-2-sec-merged.asc	ecc	decrypt	text:This is one line\n	ref=gnupg ecc.scm;note=secret key without self-signatures, merged with the public key's
+ecc-encrypted-521	decrypt	ecc/msg_encrypted_521.asc	derived/ecc-sample-3-sec-merged.asc	ecc	decrypt	text:This is one line\n	ref=gnupg ecc.scm;note=secret key without self-signatures, merged with the public key's
+ecc-encrypted-256-public-only	decrypt	ecc/msg_encrypted_256.asc	samplekeys/ecc-sample-1-pub.asc	ecc	notdecrypted	-	ref=gnupg ecc.scm
+# decrypt.scm, decrypt-dsa.scm, signencrypt.scm: ElGamal recipients (no ElGamal in gfpipe); plain-* and plain-1-pgp are also SED
+plain-1	decrypt	plain-1.asc	secring.asc	def	notdecrypted	-	ref=gnupg decrypt.scm;note=ElGamal recipient one@example.com, SED (RFC 9580 5.7)
+plain-2	decrypt	plain-2.asc	secring.asc	def	notdecrypted	-	ref=gnupg decrypt.scm;note=ElGamal recipient one@example.com, SED (RFC 9580 5.7)
+plain-3	decrypt	plain-3.asc	secring.asc	def	notdecrypted	-	ref=gnupg decrypt.scm;note=ElGamal recipient one@example.com, SED (RFC 9580 5.7)
+plain-large	decrypt	plain-large.asc	secring.asc	def	notdecrypted	-	ref=gnupg decrypt.scm;note=ElGamal recipient one@example.com, SED (RFC 9580 5.7)
+plain-1-default	default	plain-1.asc	secring.asc	def	notdecrypted	-	ref=gnupg decrypt.scm;note=ElGamal, SED
+plain-1-pgp	decrypt	plain-1-pgp.asc	derived/pgp5-sec-merged.asc	-	notdecrypted	-	ref=gnupg decrypt-dsa.scm;note=PGP 5: ElGamal recipient, SED (RFC 9580 5.7)
+bug537	decrypt	bug537-test.data.asc	secring.asc	def	notdecrypted	-	ref=gnupg signencrypt.scm (bug 537);note=ElGamal recipient one@example.com, SEIPD, signed with DSA/SHA-1
+secring	keys	secring.asc	-	-	pack-ok	-	ref=gnupg defs.scm
+secdemo	keys	secdemo.asc	-	-	pack-ok	-	ref=gnupg defs.scm
+# verify-multifile.scm and the samplemsgs: signed with rsa-rsa-sample-1 (steve.biko) and ed25519-cv25519-sample-1 (patrice.lumumba)
+clearsig-1-key-1	verify	samplemsgs/clearsig-1-key-1.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg verify-multifile.scm
+clearsig-2-keys-1	verify	samplemsgs/clearsig-2-keys-1.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	-	ref=gnupg verify-multifile.scm
+clearsig-2-keys-2	verify	samplemsgs/clearsig-2-keys-2.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg verify-multifile.scm
+signed-1-key-1-asc	verify	samplemsgs/signed-1-key-1.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:1ffa6e1158a6b524c27ec7f838bcd6241bbfc57113c6e21ee6006d27d2011f94	ref=gnupg verify-multifile.scm
+signed-1-key-1-gpg	verify	samplemsgs/signed-1-key-1.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:d442a4f6bae12264df3cee25c2414551f2398c02a57cb0757a14b4d25644c7a1	ref=gnupg samplemsgs
+signedz0-1-key-1	verify	samplemsgs/signedz0-1-key-1.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:38e01fe7ec69d6356f901fd300473f40e060431cc28d4b256a6f5d06b40e1419	ref=gnupg samplemsgs;note=uncompressed
+signed-1-key-2-asc	verify	samplemsgs/signed-1-key-2.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:0ec08aef4bf4b9b6677113602e9d6313a0e03e6ea1a86ce780253feba575c1ac	ref=gnupg samplemsgs
+signed-1-key-2-gpg	verify	samplemsgs/signed-1-key-2.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:26bacc928d9e77f4346fe44d644001d5ba592fc42c48fb51301749a7fa2dcbd2	ref=gnupg samplemsgs
+signedz0-1-key-2	verify	samplemsgs/signedz0-1-key-2.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:bc1f41e7171e6a76ad8a1d740227694bd22811b5a9ca26964ea87b76e2e15498	ref=gnupg samplemsgs;note=uncompressed
+signed-2-keys-1-asc	verify	samplemsgs/signed-2-keys-1.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:dcdbc9a680633d996489f6f9548c134f1e50ed6d0e45c517e3cc3def73b1b0c3	ref=gnupg samplemsgs
+signed-2-keys-1-gpg	verify	samplemsgs/signed-2-keys-1.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:372af902220b112e9f14048e55d27413f72a53d7f69a37538a88a4ca8272ccde	ref=gnupg samplemsgs
+signedz0-2-keys-1	verify	samplemsgs/signedz0-2-keys-1.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:3439f5a64ca29a1f8b5e2d03039760172bebc8fc22aa4b1ccb83df5608893a7e	ref=gnupg samplemsgs;note=uncompressed
+signed-2-keys-2-asc	verify	samplemsgs/signed-2-keys-2.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:fd1b0a11ab7f8e476fad81066dc231f930d4e27a15a3bc92c5ad5d08e270a5e4	ref=gnupg samplemsgs
+signed-2-keys-2-gpg	verify	samplemsgs/signed-2-keys-2.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:4ea41c1294c44fb93882fd8c0387dfee69fdfc88a5366a33423dfbce4fe0ad0c	ref=gnupg samplemsgs
+signedz0-2-keys-2	verify	samplemsgs/signedz0-2-keys-2.gpg	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:9f0cfd69d8c6f4a62e593e7919398e517e4fb79a32abe779ae9eb2854d2fdc91	ref=gnupg samplemsgs;note=uncompressed
+sig-1-key-1-asc	detached	samplemsgs/sig-1-key-1.asc+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	-	ref=gnupg samplemsgs
+sig-1-key-1-sig	detached	samplemsgs/sig-1-key-1.sig+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	-	ref=gnupg samplemsgs
+sig-1-key-2-asc	detached	samplemsgs/sig-1-key-2.asc+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg samplemsgs
+sig-1-key-2-sig	detached	samplemsgs/sig-1-key-2.sig+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg samplemsgs
+sig-2-keys-1-asc	detached	samplemsgs/sig-2-keys-1.asc+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg samplemsgs
+sig-2-keys-1-sig	detached	samplemsgs/sig-2-keys-1.sig+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg samplemsgs
+sig-2-keys-2-asc	detached	samplemsgs/sig-2-keys-2.asc+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	-	ref=gnupg samplemsgs
+sig-2-keys-2-sig	detached	samplemsgs/sig-2-keys-2.sig+samplemsgs/signed-data-1.txt	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	-	ref=gnupg samplemsgs
+signed-2-keys-1-one-key	verify	samplemsgs/signed-2-keys-1.asc	samplekeys/rsa-rsa-sample-1.asc	-	onegood:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	-	ref=gnupg samplemsgs;note=the Ed25519 signer is not in the package
+signed-1-key-1-other-key	verify	samplemsgs/signed-1-key-1.asc	../rfc9580/a3-v6-cert.asc	-	nokey	-	ref=gnupg samplemsgs;note=only an unrelated (RFC 9580 A.3) certificate in the package
+# decrypt-unwrap-verify.scm and the encrypted samplemsgs; the secret keys are exported from tests/openpgp/privkeys
+enc-1-key-1-asc	decrypt	samplemsgs/enc-1-key-1.asc	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:b698cf613f91f3d4064750edbcea1ab801db4e37744d59873a96ff93a1455131	ref=gnupg samplemsgs
+enc-1-key-1-gpg	decrypt	samplemsgs/enc-1-key-1.gpg	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:62fc36d2f336e7b417a386d3d0fb7d0074c35b42d8cb240f443d8f723f2ef4c4	ref=gnupg samplemsgs
+enc-1-key-2-asc	decrypt	samplemsgs/enc-1-key-2.asc	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:eea0d3858aa5aeb7454c488d59c70d83af5220bcee955bad168934ef0644beda	ref=gnupg samplemsgs
+enc-1-key-2-gpg	decrypt	samplemsgs/enc-1-key-2.gpg	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:f69136c8da85b6a88dbe119dace8285ac589d9e825f9b2e9dbc1aab9ad7d9871	ref=gnupg samplemsgs
+enc-2-keys-1-asc	decrypt	samplemsgs/enc-2-keys-1.asc	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:20ada80e1372f229500c6849efcf9488c9069e0a57097dcb28cd9cae1a414725	ref=gnupg samplemsgs
+enc-2-keys-1-gpg	decrypt	samplemsgs/enc-2-keys-1.gpg	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:be916df25a8d6af2e4f49471c9f862fc4ff876c2c14958f843f3ce06b0f3f825	ref=gnupg samplemsgs
+enc-2-keys-2-asc	decrypt	samplemsgs/enc-2-keys-2.asc	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:ff128cedf1eefb7321b46e536842cd1bd7a90fd755cc52424ba45974beb10f15	ref=gnupg samplemsgs
+enc-2-keys-2-gpg	decrypt	samplemsgs/enc-2-keys-2.gpg	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:240a7ec8d0d70992bd805f421892a76506252e8e2d99bc825a744d3230e40152	ref=gnupg samplemsgs
+encz0-1-key-1-asc	decrypt	samplemsgs/encz0-1-key-1.asc	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:08628627756163527171458288f72c9770dcaccbef049894d735f01372db94c4	ref=gnupg samplemsgs
+encz0-1-key-2-asc	decrypt	samplemsgs/encz0-1-key-2.asc	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:e074dd1609f80337e606e5b3990885b8dcad1b71ba6b85d19fdddb8bcb2bda0d	ref=gnupg samplemsgs
+enc-2-keys-hh-1	decrypt	samplemsgs/enc-2-keys-hh-1.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:8423a07d8e43c43923c4ecc9164b02f746bd9f091966acabc81916a294701e50	ref=gnupg samplemsgs;note=both recipients hidden (key ID 0, RFC 9580 5.1)
+enc-2-keys-hh-1-ed25519	decrypt	samplemsgs/enc-2-keys-hh-1.asc	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:8423a07d8e43c43923c4ecc9164b02f746bd9f091966acabc81916a294701e50	ref=gnupg samplemsgs;note=both recipients hidden (key ID 0, RFC 9580 5.1)
+enc-2-keys-hh-1-rsa	decrypt	samplemsgs/enc-2-keys-hh-1.asc	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:8423a07d8e43c43923c4ecc9164b02f746bd9f091966acabc81916a294701e50	ref=gnupg samplemsgs;note=both recipients hidden (key ID 0, RFC 9580 5.1)
+enc-2-keys-hr-1	decrypt	samplemsgs/enc-2-keys-hr-1.asc	derived/rsa-rsa-sample-1-sec.asc	-	decrypt	sha256:ff07b60b59db429edbea98cfefd5e2d21ec7896f08cff27ad0c1fd75f40ba819	ref=gnupg samplemsgs;note=the RSA recipient hidden (key ID 0, RFC 9580 5.1)
+enc-2-keys-rh-1	decrypt	samplemsgs/enc-2-keys-rh-1.asc	derived/ed25519-cv25519-sample-1-sec.asc	-	decrypt	sha256:56b4ea60b3b18f8358a92292f3ea753eaded40d56945efef6eabc3eca03ea835	ref=gnupg samplemsgs;note=the X25519 recipient hidden (key ID 0, RFC 9580 5.1)
+enc-1-key-2-public-only	decrypt	samplemsgs/enc-1-key-2.asc	samplekeys/rsa-rsa-sample-1.asc,samplekeys/ed25519-cv25519-sample-1.asc	-	notdecrypted	-	ref=gnupg samplemsgs
+encsig-2-keys-1-asc	decrypt	samplemsgs/encsig-2-keys-1.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:e1cdff460b5efc1b12621756ac44bdc687e9814d5dd4e0bbdd880956cade5225	ref=gnupg samplemsgs
+encsig-2-keys-1-gpg	decrypt	samplemsgs/encsig-2-keys-1.gpg	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:6ba2f3657875a23da68583322231537584b7c6397c3d618d7e96d0c1b03f8981	ref=gnupg samplemsgs
+encsig-2-keys-2-asc	decrypt	samplemsgs/encsig-2-keys-2.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:7a003165a1393e1307cf4de84e2c6122e9d1f1d207bf58d9e50097dca65c6b0d	ref=gnupg samplemsgs
+encsig-2-keys-2-gpg	decrypt	samplemsgs/encsig-2-keys-2.gpg	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:e23dc0c17279d462964b98eb93623b0bccc45e7bc774661b2c72f79af4bab40b	ref=gnupg samplemsgs
+encsig-2-keys-3-asc	decrypt	samplemsgs/encsig-2-keys-3.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:f0276d2959f4fddee4bbf1fc0638f77de510bd630ae54124004e410cec42bc58	ref=gnupg decrypt-unwrap-verify.scm
+encsig-2-keys-3-gpg	decrypt	samplemsgs/encsig-2-keys-3.gpg	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:21a95c2e060706d371d73e037e5349b0e31f4cd3442c96dd2a0fed184be2febd	ref=gnupg decrypt-unwrap-verify.scm
+encsig-2-keys-4-asc	decrypt	samplemsgs/encsig-2-keys-4.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:c90f4ccafd925885bbff21de762abde9ff8da41e691ffbfafbd82a2676a18bea	ref=gnupg decrypt-unwrap-verify.scm
+encsig-2-keys-4-gpg	decrypt	samplemsgs/encsig-2-keys-4.gpg	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:b0a05650c2e5dd351bc3b52e9c3bd09a90dca2d5602be11c797385404eca1340	ref=gnupg decrypt-unwrap-verify.scm
+encsig-2-2-keys-3-asc	decrypt	samplemsgs/encsig-2-2-keys-3.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:d88a478c8e39ac6d93687d94a1778fabbe63c761bc7a7785d2837146bf47af4f	ref=gnupg samplemsgs
+encsig-2-2-keys-3-gpg	decrypt	samplemsgs/encsig-2-2-keys-3.gpg	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:B21DEAB4F875FB3DA42F1D1D139563682A020D0A+5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7	sha256:26e3b8316708a084300d71c0653ebb7aaa7c90a29316a6dfa626dc880079a4d9	ref=gnupg samplemsgs
+encsig-2-2-keys-4-asc	decrypt	samplemsgs/encsig-2-2-keys-4.asc	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:100b2c80d8dffe256430349e7b296f1b8c67fc6d8e2897c38d2f0d1c53c36cb2	ref=gnupg samplemsgs
+encsig-2-2-keys-4-gpg	decrypt	samplemsgs/encsig-2-2-keys-4.gpg	derived/rsa-rsa-sample-1-sec.asc,derived/ed25519-cv25519-sample-1-sec.asc	-	good:5B83120DB1E3A65AE5A8DCF6AA43F1DCC7FED1B7+B21DEAB4F875FB3DA42F1D1D139563682A020D0A	sha256:a3f2845842b5abd8320babbc6edc2d099b208e5fed2b9ec4d10692f8a5b10012	ref=gnupg samplemsgs
+# import-revocation-certificate.scm: Alpha (secdemo.asc) revoked by samplemsgs/revoke-2D727CC768697734.asc
+alpha-revoked	keys	derived/alpha-sec-revoked.asc	-	-	pack-ok	-	ref=gnupg import-revocation-certificate.scm
+alpha-revoked-signature	verify	signed-messages/msg_ols_asc.asc	derived/alpha-sec-revoked.asc	-	notgood	-	ref=gnupg import-revocation-certificate.scm;note=gpg says REVKEYSIG, a DSA/SHA-1 signature is not good either way
+# key-selection.scm: five keys of one mailbox, all expired since 2006 (the test fakes 2004-01-01)
+key-selection-0	keys	key-selection/0.asc	-	-	pack-ok	-	ref=gnupg key-selection.scm
+key-selection-1	keys	key-selection/1.asc	-	-	pack-ok	-	ref=gnupg key-selection.scm
+key-selection-2	keys	key-selection/2.asc	-	-	pack-ok	-	ref=gnupg key-selection.scm
+key-selection-3	keys	key-selection/3.asc	-	-	pack-ok	-	ref=gnupg key-selection.scm
+key-selection-4	keys	key-selection/4.asc	-	-	pack-ok	-	ref=gnupg key-selection.scm
+key-selection-all	keys	key-selection/0.asc	key-selection/1.asc,key-selection/2.asc,key-selection/3.asc,key-selection/4.asc	-	pack-ok	-	ref=gnupg key-selection.scm
+# Other samplekeys
+dda252ebb8ebe1af-1	keys	samplekeys/dda252ebb8ebe1af-1.asc	-	-	pack-ok	-	ref=gnupg import.scm
+dda252ebb8ebe1af-2	keys	samplekeys/dda252ebb8ebe1af-2.asc	-	-	pack-ok	-	ref=gnupg import.scm
+dda252ebb8ebe1af-both	keys	samplekeys/dda252ebb8ebe1af-1.asc	samplekeys/dda252ebb8ebe1af-2.asc	-	pack-ok	-	ref=gnupg import.scm;note=two keys with the same long key ID
+issue5120-key-0	keys	issue5120/secret-key-non-protected-0.asc	-	-	pack-ok	-	ref=gnupg issue5120.scm;note=Ed25519 secret with leading zero bytes
+issue5120-key-1	keys	issue5120/secret-key-non-protected-1.asc	-	-	pack-ok	-	ref=gnupg issue5120.scm
+issue2346	keys	samplekeys/issue2346.gpg	-	-	pack-ok	-	ref=gnupg issue2346.scm
+silent-running	keys	samplekeys/silent-running.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README;note=eight unprotected secret keys
+whats-new-in-2.1	keys	samplekeys/whats-new-in-2.1.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+rsa-rsa-sample-1	keys	samplekeys/rsa-rsa-sample-1.asc	-	-	pack-ok	-	ref=gnupg defs.scm
+ed25519-cv25519-sample-2	keys	samplekeys/ed25519-cv25519-sample-2.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+E657FB607BB4F21C	keys	samplekeys/E657FB607BB4F21C90BB6651BC067AF28BC90111.asc	-	-	pack-ok	-	ref=gnupg use-exact-key.scm;note=RSA-1024 with four subkeys
+authenticate-only-pub	keys	samplekeys/authenticate-only.pub.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+authenticate-only-sec	keys	samplekeys/authenticate-only.sec.asc	-	-	pack-ok	-	ref=gnupg ssh-export.scm
+rsa-primary-auth-only-pub	keys	samplekeys/rsa-primary-auth-only.pub.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+rsa-primary-auth-only-sec	keys	samplekeys/rsa-primary-auth-only.sec.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+eddsa-sample-1-pub	keys	samplekeys/eddsa-sample-1-pub.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+eddsa-sample-1-sec	keys	samplekeys/eddsa-sample-1-sec.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README
+e2e-p256-1-clr	keys	samplekeys/e2e-p256-1-clr.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README;note=creation time 0
+e2e-p256-1-prt	keys	samplekeys/e2e-p256-1-prt.asc	-	-	pack-ok	-	ref=gnupg samplekeys/README;note=creation time 0, passphrase "a"
+no-creation-time	keys	samplekeys/no-creation-time.gpg	-	-	pack-ok	-	ref=gnupg samplekeys/README;note=creation time 0
+# import.scm
+bug894	keys	bug894-test.asc	-	-	pack-ok	-	ref=gnupg import.scm (bug 894)
+bug1223-good	keys	bug1223-good.asc	-	-	pack-ok	-	ref=gnupg import.scm (bug 1223)
+v5-sample-1-pub	keys	samplekeys/v5-sample-1-pub.asc	-	-	pack-refused	-	ref=gnupg samplekeys;note=a v5 key: gfpipe does not support v5
+v5-sample-1-sec	keys	samplekeys/v5-sample-1-sec.asc	-	-	pack-refused	-	ref=gnupg samplekeys;note=a v5 key: gfpipe does not support v5

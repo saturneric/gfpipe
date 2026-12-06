@@ -2,7 +2,7 @@
 """GnuPG's regression vectors, run through gfpipe.
 
 The vectors are GnuPG's own (tests/openpgp, GPL-3.0-or-later), vendored in
-tests/vectors/gnupg by extract.py. The structure attacks must be rejected
+tests/vectors/gnupg by its extract.py. The structure attacks must be rejected
 exactly as GnuPG rejects them. GnuPG's "valid" legacy vectors are DSA keys
 with SHA-1 from 2001 and 2006; RFC 9580 forbids verifying those (9.5, 12.5),
 so gfpipe must not call them good, and it may never be more lenient than gpg.
@@ -20,8 +20,16 @@ from . import common as C
 G = VECTORS / "gnupg"
 
 
-def vec(name: str) -> bytes:
-    return (G / name).read_bytes()
+def vec(rel: str) -> bytes:
+    return (G / rel).read_bytes()
+
+
+def msg(name: str) -> str:
+    """The file of a Scheme string: multisig.scm names its sig-* strings
+    with dashes, signed-messages.scm its msg_* and bad_* with underscores."""
+    if name.startswith("sig_"):
+        return f"multisig/{name.replace('_', '-')}.asc"
+    return f"signed-messages/{name}.asc"
 
 
 # verify.scm: "an invalid signature is verified as such", and several
@@ -44,10 +52,10 @@ REJECT = {
 
 def _reject(name, why):
     def body(ctx):
-        r = C.gfp_verify(ctx, vec(name + ".asc"), pack="gnupg-demo")
+        r = C.gfp_verify(ctx, vec(msg(name)), pack="gnupg-demo")
         expect_not_good(r, f"{name}: {why}")
         if ctx.tools.have("gpg"):
-            g = C.gpg_verify(ctx, vec(name + ".asc"))
+            g = C.gpg_verify(ctx, vec(msg(name)))
             check(g.rc != 0, f"gpg accepts {name}, so the vector is not what it claims")
     add_case(f"gnupg/verify/{name}", body, security=True, ref="gnupg verify.scm, multisig.scm")
 
@@ -58,7 +66,7 @@ for _n, _w in REJECT.items():
 
 @case("gnupg/verify/msg_clsclss_multiple", security=True, ref="gnupg verify.scm")
 def _(ctx):
-    both = vec("msg_cls_asc.asc") + vec("msg_clss_asc.asc")
+    both = vec(msg("msg_cls_asc")) + vec(msg("msg_clss_asc"))
     r = C.gfp_verify(ctx, both, pack="gnupg-demo")
     expect_not_good(r, "two cleartext-signed messages in one stream")
 
@@ -73,7 +81,7 @@ def _(ctx):
 
 @case("gnupg/verify/ed25519-short-s", ref="gnupg verify.scm (msg_ed25519_sshort)")
 def _(ctx):
-    expect_good(C.gfp_verify(ctx, vec("msg_ed25519_sshort.asc"), pack="gnupg-demo"),
+    expect_good(C.gfp_verify(ctx, vec(msg("msg_ed25519_sshort")), pack="gnupg-demo"),
                 "Ed25519 signature with a 248-bit S")
 
 
@@ -81,9 +89,9 @@ def _(ctx):
 def _(ctx):
     # gpg 2.4 itself rejects this vector as committed; gfpipe must at least
     # not be more lenient than gpg.
-    r = C.gfp_verify(ctx, vec("msg_ed25519_rshort.asc"), pack="gnupg-demo")
+    r = C.gfp_verify(ctx, vec(msg("msg_ed25519_rshort")), pack="gnupg-demo")
     if ctx.tools.have("gpg"):
-        g = C.gpg_verify(ctx, vec("msg_ed25519_rshort.asc"))
+        g = C.gpg_verify(ctx, vec(msg("msg_ed25519_rshort")))
         if g.rc != 0:
             expect_not_good(r, "a signature gpg rejects")
             ctx.note("gpg rejects this vector too")
@@ -98,7 +106,7 @@ LEGACY = ["msg_ols_asc", "msg_cols_asc", "msg_sl_asc", "msg_oolss_asc", "msg_cls
 @case("gnupg/verify/legacy-dsa-sha1-not-trusted", security=True, ref="RFC 9580 9.5, 12.5")
 def _(ctx):
     for name in LEGACY:
-        r = C.gfp_verify(ctx, vec(name + ".asc"), pack="gnupg-demo")
+        r = C.gfp_verify(ctx, vec(msg(name)), pack="gnupg-demo")
         expect_not_good(r, f"{name} (DSA with SHA-1)")
         check(r.has("BADSIG") or r.has("ERRSIG") or r.rc == 2, f"{name}: no verdict; {r.describe()}")
 
@@ -113,13 +121,13 @@ def _(ctx):
     except Exception as e:
         ctx.note(f"the forged key cannot be packaged: {str(e)[-120:]}")
         return
-    r = C.gfp_verify(ctx, vec("forged_keyring_msg.asc"), pack="forged")
+    r = C.gfp_verify(ctx, vec("gpgv-forged-keyring/msg_signed_asc.asc"), pack="forged")
     expect_not_good(r, "a message signed by the key the forged material was taken from")
 
 
 @case("gnupg/armor/key-of-8192-bytes", ref="gnupg armor.scm (armored_key_8192)")
 def _(ctx):
-    f = ctx.write("key8192.asc", vec("armored_key_8192.asc"))
+    f = ctx.write("key8192.asc", vec("armor/armored_key_8192.asc"))
     r = ctx.gfp.run(f, pack="gnupg-demo")
     check(r.rc == 0, f"cannot read an armored key of exactly 8192 bytes; {r.describe()}")
     check(b"8C45D3765B3907517FA5F866DEEC8C09DE415B0E" in r.out, f"key not listed: {r.out[:200]!r}")
@@ -129,7 +137,7 @@ def _(ctx):
 def _(ctx):
     # Encrypted to Alpha's ElGamal subkey. gfpipe may lack ElGamal; the case
     # is about the armor: the CRC line must not be taken for data.
-    r = C.gfp_decrypt(ctx, vec("nopad_armored_msg.asc"), pack="gnupg-alpha", passphrase="abc")
+    r = C.gfp_decrypt(ctx, vec("armor/nopad_armored_msg.asc"), pack="gnupg-alpha", passphrase="abc")
     if r.rc != 0:
         check(b"armor" not in r.err.lower() and b"crc" not in r.err.lower(),
               f"the armor of a block-multiple message without padding was misread; {r.describe()}")
@@ -140,11 +148,11 @@ def _(ctx):
 @case("gnupg/decrypt/symmetric-samples", ref="gnupg decrypt-sym.scm")
 def _(ctx):
     for name in ("enc-sym-cfb-1", "enc-sym-cfb-2"):
-        expect_decrypted(C.gfp_decrypt(ctx, vec(name + ".asc"), passphrase="password"),
+        expect_decrypted(C.gfp_decrypt(ctx, vec(f"samplemsgs/{name}.asc"), passphrase="password"),
                          b"Hello, world!\n", name)
     for name in ("enc-sym-ocb-1", "enc-sym-ocb-2"):
         # GnuPG's OCB packet (tag 20) is not RFC 9580: decrypt it or refuse cleanly.
-        r = C.gfp_decrypt(ctx, vec(name + ".asc"), passphrase="password")
+        r = C.gfp_decrypt(ctx, vec(f"samplemsgs/{name}.asc"), passphrase="password")
         if r.rc == 0:
             expect_decrypted(r, b"Hello, world!\n", name)
         else:
@@ -154,7 +162,7 @@ def _(ctx):
 
 @case("gnupg/decrypt/one-byte-input", security=True, ref="gnupg issue2419")
 def _(ctx):
-    msg = vec("issue2419.asc")
+    msg = vec("samplemsgs/issue2419.asc")
     for args in (["--verify"], ["-d"], []):
         f = ctx.write("i2419.asc", msg)
         r = ctx.gfp.run(*args, f, pack="gnupg-demo")

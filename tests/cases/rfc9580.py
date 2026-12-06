@@ -694,7 +694,7 @@ def _(ctx):
 
 @case("rfc9580/receive/dsa-signatures-rejected", security=True, ref="RFC 9580 12.5")
 def _(ctx):
-    msg = (VECTORS / "gnupg" / "msg_cols_asc.asc").read_bytes()
+    msg = (VECTORS / "gnupg" / "signed-messages" / "msg_cols_asc.asc").read_bytes()
     expect_not_good(C.gfp_verify(ctx, msg, pack="gnupg-demo"), "a DSA signature (12.5 MUST NOT verify)")
 
 
