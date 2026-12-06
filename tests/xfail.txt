@@ -1,0 +1,8 @@
+# Cases expected to fail, one per line: NAME REASON. An expected failure
+# shows as XFAIL; if the case passes, it shows as XPASS and fails the run,
+# so the line has to go.
+
+# gfpipe -c writes what gpg 2.4 can read: a v4 SKESK with an iterated and
+# salted S2K, and a SEIPD v1. gpg 2.4 reads no SEIPD v2.
+rfc9580/produce/should-symmetric-uses-argon2 kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
+rfc9580/produce/should-symmetric-uses-seipd2 kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
