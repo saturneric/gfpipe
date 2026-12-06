@@ -274,7 +274,16 @@ class _SqKey:
             return pgp.serialize(pk[:1] + rev + pk[1:])
         self.sq.run(*when, "key", "subkey", "revoke", "--cert-file", self.key, "--key", self.sign_sub,
                     "--reason", reason, "--message", "test", "--output", out)
-        return pgp.dearmor(out.read_bytes())
+        # sq writes only the primary key, the subkey and the revocation: put
+        # the revocation into the certificate after the subkey's binding.
+        stub = pgp.parse(pgp.dearmor(out.read_bytes()))
+        sub = next(p for p in stub if p.tag == pgp.PUBSUB)
+        rev = [p for p in stub if p.tag == pgp.SIG]
+        pk = pgp.parse(cert)
+        at = next(i for i, p in enumerate(pk) if p.tag == pgp.PUBSUB and p.body == sub.body) + 1
+        while at < len(pk) and pk[at].tag == pgp.SIG:
+            at += 1
+        return pgp.serialize(pk[:at] + rev + pk[at:])
 
 
 _SQKEYS: dict = {}
