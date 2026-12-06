@@ -151,8 +151,9 @@ test asserts less, changed only for gfpipe's documented policy. By group:
   endings are good. `test_cleartext_interop_testsuite_1_fail` asserts that
   text after the END line is an error (`notgood`).
   `test_cleartext_interop_testsuite_2_fail` asserts the same for text
-  before the BEGIN line; RFC 9580 section 7 does not forbid it and gpg
-  accepts it, so that row expects good (only the signed text comes out).
+  before the BEGIN line, and that row expects it too (`notgood`): RFC 9580
+  7.1 starts the message at its header line, and text before it could be
+  taken as signed (gpg accepts it).
   `test_verify_csf_puppet` verifies `InRelease`: the signature dates from
   2024-10-22 and the key expired on 2025-04-06, so by policy it is
   `expkeysig`. `test_text_signature_normalization`: a type 0x01 signature

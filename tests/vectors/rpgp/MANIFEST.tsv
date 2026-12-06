@@ -115,7 +115,7 @@ csf-empty-text	verify	unit-tests/csf/empty.csf	unit-tests/csf/alice.pub.asc	-	go
 csf-starts-with-newline	verify	unit-tests/csf/starts-with-newline.csf	unit-tests/csf/alice.pub.asc	-	good:BF5D973EC5C424B54AA1ED1EB70762D340943A0C	text:\ntest\n	-
 csf-interop-good	verify	unit-tests/cleartext-msg-01.asc	bob.sec.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	-	-
 csf-interop-trailing-text	verify	unit-tests/cleartext-msg-01-fail.asc	bob.sec.asc	-	notgood	-	note=test_cleartext_interop_testsuite_1_fail: text after the END line
-csf-interop-leading-text	verify	unit-tests/cleartext-msg-02-fail.asc	bob.sec.asc	-	good	-	note=rPGP refuses text before the BEGIN line but gpg accepts it and RFC 9580 7 is silent (only the signed text comes out)
+csf-interop-leading-text	verify	unit-tests/cleartext-msg-02-fail.asc	bob.sec.asc	-	notgood	-	note=text before the BEGIN line: RFC 9580 7.1 starts the message at its header line, and the text could be taken as signed, so it is refused, as rPGP does (gpg accepts it)
 csf-openpgpjs-mixed-line-endings	verify	extracted/csf-openpgpjs-mixed-line-endings.asc	bob.sec.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	-	full
 csf-puppet-inrelease-expired-key	verify	unit-tests/csf-puppet/InRelease	unit-tests/csf-puppet/DEB-GPG-KEY-puppet-20250406	-	expkeysig	-	full;note=signed 2024-10-22, the key expired 2025-04-06
 text-signature-crlf-normalization	verify	unit-tests/text_signature_normalization.msg	unit-tests/text_signature_normalization_alice.key	-	good:EA98F4AC913EDCCB25FCA6A5F1AC9B15FAFB5860	text:foo\nbar\r\nbaz	ref=RFC 9580 5.2.1.2 (type 0x01 hashes CRLF-normalized text)
