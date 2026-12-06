@@ -42,6 +42,9 @@ env:
   # the "x86_64-linux" shasum in https://ziglang.org/download/index.json.
   ZIG_VERSION: "0.17.1"
   ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+  # tests/run.py: a new seed for the generated cases on every run, printed and
+  # replayable with --seed (or GFPIPE_TEST_SEED for scripts/build.sh).
+  GFPIPE_TEST_SEED: ${{ github.run_number }}
 
 jobs:
   resolve:
@@ -119,6 +122,9 @@ jobs:
     env:
       GF_VERSION_REF: ${{ needs.resolve.outputs.branch }}
       LEG: ${{ matrix.os }}-${{ matrix.arch }}
+      # A missing gpg, sq or git fails the test suite instead of skipping
+      # the cases that need it.
+      GFPIPE_TEST_REQUIRE: gpg,sq,git
     steps:
       - name: Install tools
         env:
@@ -126,8 +132,11 @@ jobs:
           CROSS: ${{ matrix.cross }}
         run: |
           # gcc and libc6-dev: Cargo links build scripts (for this machine)
-          # with the host's cc; zig builds only for the target.
+          # with the host's cc; zig builds only for the target. python3,
+          # gnupg and sq: the test suite, which checks gfpipe against gpg and
+          # sq (util-linux, always there, has the prlimit it caps memory with).
           pkgs="git ca-certificates curl xz-utils cmake ninja-build binutils qemu-user gcc libc6-dev"
+          pkgs="$pkgs python3 gnupg sq"
           [ "$OS" = linux ] && pkgs="$pkgs $CROSS"
           apt-get update -qq
           # shellcheck disable=SC2086
@@ -198,7 +207,8 @@ jobs:
           restore-keys: cargo-${{ env.LEG }}-${{ steps.rust.outputs.key }}-
 
       # build.sh adds the Rust target, builds with zig and runs the smoke test
-      # under qemu-user for another architecture.
+      # and the test suite (the quick tier) under qemu-user for another
+      # architecture.
       - name: Build
         run: scripts/build.sh gf ${{ matrix.os }} ${{ matrix.arch }} dist
 
@@ -247,6 +257,9 @@ jobs:
       # MSYS2's HOME is not the runner's, so give cargo a home the cache
       # step below can find.
       CARGO_HOME: ${{ github.workspace }}\.cargo-home
+      # The test suite has not been run on Windows yet (native gpg and
+      # Python under MSYS2, no sq); the smoke test still runs.
+      GFPIPE_SKIP_TESTS: "1"
     steps:
       - name: Use LF line endings
         shell: bash
@@ -316,6 +329,7 @@ jobs:
       LEG: macos-${{ matrix.arch }}
       # For both the C++ and the Rust parts (rustc reads it too).
       MACOSX_DEPLOYMENT_TARGET: "11.0"
+      GFPIPE_TEST_REQUIRE: gpg,sq,git
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -337,6 +351,8 @@ jobs:
         run: |
           git -C gf submodule update --init --depth 1 third_party/corrosion
           command -v ninja >/dev/null || brew install ninja
+          # The test suite checks gfpipe against gpg and sq.
+          brew install gnupg sequoia-sq
 
       - name: Rust toolchain key
         id: rust

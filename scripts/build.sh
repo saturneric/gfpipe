@@ -29,7 +29,12 @@
 #   ZIG               zig to use (default: zig on PATH)
 #   GFPIPE_NO_ZIG=1   linux only: build with the host compiler instead (host
 #                     architecture and glibc only, no glibc floor)
-#   GFPIPE_SKIP_RUN=1 do not run the binary in the smoke test
+#   GFPIPE_SKIP_RUN=1 do not run the binary (no smoke test, no test suite)
+#   GFPIPE_SKIP_TESTS=1  skip the test suite (tests/run.py), keep the smoke test
+#   GFPIPE_TEST_TIER  quick or full (default: full on the host architecture,
+#                     quick under an emulator)
+#   GFPIPE_TEST_SEED  seed for the suite's generated cases (default: random)
+#   PYTHON            Python 3 for the test suite (default: python3)
 #   GFPIPE_RUST_OPT_LEVEL  the engine's opt-level (default s, for size; 3 is
 #                     faster and about half again as large)
 
@@ -63,6 +68,8 @@ else
 fi
 EXE=gfpipe
 [[ "$OS" == windows ]] && EXE=gfpipe.exe
+TESTS=1
+[[ "${GFPIPE_SKIP_TESTS:-0}" != 1 && "${GFPIPE_SKIP_RUN:-0}" != 1 ]] || TESTS=0
 CMAKE_EXTRA=()
 EMULATOR=()
 [[ -z "${GFPIPE_RUST_OPT_LEVEL:-}" ]] ||
@@ -234,10 +241,13 @@ cmake -S "$(native "$ROOT")" -B "$(native "$BUILD")" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DGF_SOURCE_DIR="$(native "$GF_SRC")" \
   -DGPGFRONTEND_VERSION_REF="${GF_VERSION_REF:-}" \
+  -DGFPIPE_BUILD_TEST_TOOLS="$([[ "$TESTS" == 1 ]] && echo ON || echo OFF)" \
   ${CMAKE_EXTRA[@]+"${CMAKE_EXTRA[@]}"}
 
 echo "== build $LEG"
 cmake --build "$(native "$BUILD")" --target gfpipe
+# gfpack-make makes the suite's key packages; it is never staged.
+[[ "$TESTS" == 0 ]] || cmake --build "$(native "$BUILD")" --target gfpack-make
 
 # The version core is what `gfpipe version` prints.
 VERSION_CORE="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$BUILD/CMakeCache.txt")"
@@ -264,6 +274,16 @@ echo "== smoke test"
 GFPIPE_MAX_GLIBC="${GLIBC:-${GFPIPE_MAX_GLIBC:-}}" \
 GFPIPE_EMULATOR="${EMULATOR[*]+${EMULATOR[*]}}" \
   "$ROOT/scripts/smoke.sh" "$STAGE/$EXE" "$OS" "$ARCH" "$VERSION_CORE"
+
+if [[ "$TESTS" == 1 ]]; then
+  echo "== test suite"
+  tier="${GFPIPE_TEST_TIER:-full}"
+  [[ -n "${GFPIPE_TEST_TIER:-}" || ${#EMULATOR[@]} -eq 0 ]] || tier=quick
+  test_args=(--gfpack-make "$(native "$BUILD/gfpack-make${EXE#gfpipe}")" --tier "$tier")
+  [[ ${#EMULATOR[@]} -eq 0 ]] || test_args+=(--emulator "${EMULATOR[*]}")
+  [[ -z "${GFPIPE_TEST_SEED:-}" ]] || test_args+=(--seed "$GFPIPE_TEST_SEED")
+  "${PYTHON:-python3}" "$ROOT/tests/run.py" "$(native "$STAGE/$EXE")" "${test_args[@]}"
+fi
 
 case "$OS" in
   linux) runs_on="Linux with glibc ${GLIBC:-of the build host} or later" ;;

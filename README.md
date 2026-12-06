@@ -153,6 +153,58 @@ musl builds):
 | macos-x86_64   | macos-15-intel                   | Apple clang, rustup |
 | macos-arm64    | macos-15                         | Apple clang, rustup |
 
+## Tests
+
+After the smoke test, `scripts/build.sh` runs the test suite in `tests/` on
+the binary it is about to package, under qemu-user for another architecture.
+The suite treats gfpipe as a black box: it runs the real executable and
+compares it with GnuPG (`gpg`) and Sequoia (`sq`). It fails the build when
+gfpipe:
+
+- accepts what it must reject
+- reports a good signature or a decryption that is not one
+- crashes, hangs or exceeds its memory budget
+- disagrees with the other two implementations
+
+| Group | What it checks |
+|-------|----------------|
+| `rfc9580` | RFC 9580 (OpenPGP v6): the Appendix A vectors; what gfpipe writes (v6 signatures, salts, SEIPD v2, no CRC on v6 armor); what it must accept or reject when reading |
+| `interop` | signing and encryption in both directions with gpg and sq, over many payloads, keys, algorithms and modes |
+| `git` | git's exact `gpg.program` command lines and the status lines git reads, with real git |
+| `gnupg` | GnuPG's own regression vectors (`tests/vectors/gnupg`) |
+| `sq` | message-structure, armor, cleartext and signature attacks in the style of Sequoia's tests, built with sq at test time; rPGP's attack vectors |
+| `robust` | every truncation and seeded mutations of signed and encrypted messages; compression bombs, deep nesting, huge packets |
+| `cli`, `keypack` | options, files and pipes, passphrases; finding the key package; damaged, truncated and bit-flipped packages |
+
+Each security case states the safe behaviour. `tests/run.py --self-check`
+runs them against two fake gfpipes, one that accepts everything and one that
+echoes its input. Every case must fail against both, so no case passes
+whatever gfpipe does.
+
+Running the suite needs Python 3 (standard library only). It also needs gpg,
+sq and git, and skips the cases whose tool is missing. Set
+`GFPIPE_TEST_REQUIRE=gpg,sq,git` to fail instead of skipping, as CI does.
+
+```sh
+scripts/build.sh GpgFrontend linux x86_64 dist    # builds gfpack-make too
+python3 tests/run.py build/linux-x86_64/stage/gfpipe-linux-x86_64/gfpipe \
+  --gfpack-make build/linux-x86_64/gfpack-make --tier quick 'rfc9580/*'
+```
+
+- **Tiers.** `--tier full` is the default on the host architecture; build.sh
+  uses `quick` under an emulator.
+- **Seeds.** Each run prints its seed, and `--seed N` replays the same
+  generated cases. CI uses the run number as the seed.
+- **Expected failures.** `tests/xfail.txt` lists cases expected to fail, one
+  per line: the case name, then the reason.
+- **Build variables.** `GFPIPE_SKIP_TESTS=1` skips the suite;
+  `GFPIPE_TEST_TIER` and `GFPIPE_TEST_SEED` set its tier and seed.
+
+`gfpack-make` (`tests/tools`) writes the key packages the suite needs. It is
+built only with `-DGFPIPE_BUILD_TEST_TOOLS=ON`, which build.sh sets, and is
+never packaged. The vendored vectors keep their own licences; see the
+README in each folder under `tests/vectors`.
+
 The gfpipe target in `CMakeLists.txt` follows GpgFrontend's
 `src/pipe/CMakeLists.txt`. When that file changes its sources or libraries,
 change this one too.
