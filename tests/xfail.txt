@@ -36,11 +36,39 @@ status/verify/errsig-without-issuer compat: ERRSIG for a signature without an is
 status/verify/sig-id compat: no SIG_ID line; gpg writes one before GOODSIG
 status/verify/text-signature-class compat: VALIDSIG field 9 says 00 for a text (0x01) signature
 status/verify/validsig-fpr-when-only-issuer-keyid compat: VALIDSIG field 1 is the 16-digit key ID when the signature names no issuer fingerprint
+keystate/expired/not-a-signer-or-recipient compat: no INV_RECP line for an expired recipient (gpg writes INV_RECP 0)
+keystate/revoked/v4-primary-compromised/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v4-primary-retired/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v4-primary-superseded/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v4-primary-unspecified/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v6-primary-compromised/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v6-primary-retired/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v6-primary-superseded/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
+keystate/revoked/v6-primary-unspecified/not-a-recipient compat: no INV_RECP line for a revoked recipient (gpg writes INV_RECP 0)
 
 # --- results reported as forgeries that are not.
 algo/key/bp256/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
 algo/key/bp384/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
 algo/key/bp512/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
+keystate/revoked/v4-subkey-compromised/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v4-subkey-retired/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v4-subkey-superseded/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v4-subkey-unspecified/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v6-subkey-compromised/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v6-subkey-retired/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v6-subkey-superseded/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+keystate/revoked/v6-subkey-unspecified/reported-revoked compat: a signature by a revoked signing subkey is reported as BADSIG, not REVKEYSIG
+
+# --- RFC 9580 5.2.3.31: after a soft revocation (key superseded or
+# retired) signatures made before it stay valid; gfpipe rejects them.
+keystate/revoked/v4-primary-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+keystate/revoked/v4-primary-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+keystate/revoked/v4-subkey-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
+keystate/revoked/v4-subkey-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
+keystate/revoked/v6-primary-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+keystate/revoked/v6-primary-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+keystate/revoked/v6-subkey-retired/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
+keystate/revoked/v6-subkey-superseded/before-still-valid rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation of its subkey is BADSIG, exit 1
 
 # --- message structure (rPGP).
 sq/structure/v4-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
