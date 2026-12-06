@@ -1,0 +1,8 @@
+This is a test
+With trailing spaces:
+  With leading spaces
+With trailing tabs:
+	With leading tabs
+With trailing carriage returns:
+With leading carriage returns
+	  With a mix
