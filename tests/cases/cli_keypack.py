@@ -319,7 +319,7 @@ def _flip_case(part, parts):
             at = ctx.rng.randrange(len(b))
             b[at] ^= 1 << ctx.rng.randrange(8)
             _damaged(ctx, bytes(b), f"bit flip at {at}")
-    add_case(f"keypack/bit-flips/{part}", body, security=True)
+    add_case(f"keypack/bit-flips/{part}", body, security=True, seeded=True)
 
 
 for _p in range(4):

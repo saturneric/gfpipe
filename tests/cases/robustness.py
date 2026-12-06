@@ -163,7 +163,7 @@ def _mutation_case(kind, part):
                 m, d2 = _mutate(ctx.rng, m)
                 d += ", " + d2
             _try(ctx, m, mode, plain, det, f"{kind} mutation {i} ({d})")
-    add_case(f"robust/mutate/{kind}/{part}", body, security=True)
+    add_case(f"robust/mutate/{kind}/{part}", body, security=True, seeded=True)
 
 
 for _k in KINDS:

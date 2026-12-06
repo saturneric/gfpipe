@@ -1,8 +1,17 @@
-# Cases expected to fail, one per line: NAME REASON. An expected failure
-# shows as XFAIL; if the case passes, it shows as XPASS and fails the run,
-# so the line has to go.
+# Cases expected to fail, one per line: NAME CATEGORY: REASON. An
+# expected failure shows as XFAIL; a listed case that passes shows as
+# XPASS and fails the run, so its line has to go. Categories: bug, rfc,
+# compat, gap (see tests/gfptest/core.py, XFail). Regenerate with
+# tests/run.py GFPIPE --gfpack-make ... --write-xfail --xfail-build TEXT
+#
+# Triaged against gfpipe built from GpgFrontend e7e128e2 (2026-12-06),
+# gfpipe sha256 deff332f0f15..., tier full, seeds 1, 2, 3 and 5.
 
 # gfpipe -c writes what gpg 2.4 can read: a v4 SKESK with an iterated and
 # salted S2K, and a SEIPD v1. gpg 2.4 reads no SEIPD v2.
-rfc9580/produce/should-symmetric-uses-argon2 kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
-rfc9580/produce/should-symmetric-uses-seipd2 kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
+rfc9580/produce/should-symmetric-uses-argon2 compat: kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
+rfc9580/produce/should-symmetric-uses-seipd2 compat: kept gpg-compatible: gpg 2.4 cannot read a v6 SKESK with SEIPD v2
+
+# --- message structure (rPGP).
+sq/structure/v4-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
+sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature

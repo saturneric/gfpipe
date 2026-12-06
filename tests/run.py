@@ -18,6 +18,13 @@ input. PATTERNs (shell globs over case names, e.g. 'rfc9580/*') pick cases.
   --keep              keep the temporary directory
   -v                  print every case
 
+Expected failures are listed in tests/xfail.txt (see core.XFail for the
+format and categories); --no-xfail ignores the list. --write-xfail [PATH]
+runs the selected cases and rewrites the list from the result: a case that
+now passes loses its line, a new failure gets an 'untriaged' line to be
+given a category and reason by hand, and lines of cases this run did not
+select are kept. --xfail-build TEXT names the gfpipe build in its header.
+
 GFPIPE_TEST_REQUIRE=gpg,sq,git makes a missing tool an error, not a skip.
 Exit status: 0 when every case passed or was skipped, 1 otherwise.
 """
@@ -29,6 +36,8 @@ import importlib
 import os
 import pathlib
 import random
+import datetime
+import hashlib
 import shlex
 import shutil
 import sys
@@ -101,16 +110,56 @@ sys.exit(0)
 '''
 
 
-def load_xfail() -> dict:
-    path = HERE / "xfail.txt"
-    out = {}
-    if path.exists():
-        for line in path.read_text().splitlines():
-            line = line.split("#", 1)[0].strip()
-            if line:
-                name, _, reason = line.partition(" ")
-                out[name] = reason.strip() or "expected to fail"
-    return out
+def load_xfail(path: pathlib.Path) -> dict:
+    """The expected failures; a malformed line or a name that is no case
+    stops the run, so the list cannot rot."""
+    if not path.exists():
+        return {}
+    entries = core.parse_xfail(path.read_text())
+    known = {c.name for c in core.REGISTRY}
+    stale = sorted(n for n in entries if n not in known)
+    if stale:
+        raise core.XFailError(f"{path.name} names cases that do not exist: {', '.join(stale[:10])}")
+    return entries
+
+
+def write_xfail(path: pathlib.Path, outcomes, old: dict, *, build: str, exe: pathlib.Path,
+                version: str, tier: str, seed: int) -> int:
+    """Rewrite the expected failures from a run; returns the number of new
+    untriaged entries."""
+    entries = dict(old)
+    new, seeded = 0, []
+    for o in outcomes:
+        name = o.case.name
+        if o.status in ("PASS", "XPASS"):
+            if name in entries and not entries[name].may_pass:
+                del entries[name]
+        elif o.status in ("FAIL", "XFAIL"):
+            if name in entries:
+                continue
+            if o.case.seeded:
+                seeded.append(name)
+                continue
+            first = (o.detail.strip().splitlines() or ["failed"])[0].replace("#", "")[:200]
+            entries[name] = core.XFail(name, "untriaged", first)
+            new += 1
+    digest = hashlib.sha256(exe.read_bytes()).hexdigest()[:16]
+    header = [
+        "# Cases expected to fail, one per line: NAME CATEGORY: REASON. An",
+        "# expected failure shows as XFAIL; a listed case that passes shows as",
+        "# XPASS and fails the run, so its line has to go. Categories: bug, rfc,",
+        "# compat, gap (see tests/gfptest/core.py, XFail). Regenerate with",
+        "# tests/run.py GFPIPE --gfpack-make ... --write-xfail --xfail-build TEXT",
+        "#",
+        f"# Written against: {build or '(build not named)'}",
+        f"#   {version}; sha256 {digest}; {datetime.date.today().isoformat()}; "
+        f"tier {tier}, seed {seed}",
+        "",
+    ]
+    path.write_text(core.format_xfail(entries, header))
+    for n in seeded:
+        print(f"seed-dependent failure, not recorded: {n}")
+    return new
 
 
 def main() -> int:
@@ -127,10 +176,19 @@ def main() -> int:
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--xfail", type=pathlib.Path, default=HERE / "xfail.txt")
+    ap.add_argument("--no-xfail", action="store_true")
+    ap.add_argument("--write-xfail", nargs="?", const="", default=None, metavar="PATH")
+    ap.add_argument("--xfail-build", default="")
     a = ap.parse_args()
 
     for m in CASE_MODULES:
         importlib.import_module(f"cases.{m}")
+    try:
+        xfail = {} if a.no_xfail else load_xfail(a.xfail)
+    except core.XFailError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
 
     seed = a.seed if a.seed is not None else random.SystemRandom().randrange(1, 1 << 31)
     emulator = shlex.split(a.emulator)
@@ -176,11 +234,21 @@ def main() -> int:
             return self_check(a, gfp, fx, t, root, seed)
 
         session = core.Session(gfp=gfp, fixtures=fx, tools=t, root=root, seed=seed,
-                               tier=a.tier, keep=a.keep, xfail=load_xfail())
+                               tier=a.tier, keep=a.keep, xfail=xfail)
         cases = session.select(a.patterns)
         print(f"== running {len(cases)} cases")
         outcomes = session.run(cases, a.jobs, a.verbose)
         failed = core.summarize(outcomes)
+        if a.write_xfail is not None:
+            path = pathlib.Path(a.write_xfail) if a.write_xfail else a.xfail
+            old = load_xfail(path) if path.exists() else {}
+            new = write_xfail(path, outcomes, old, build=a.xfail_build, exe=exe,
+                              version=version, tier=a.tier, seed=seed)
+            print(f"wrote {path}" + (f": {new} new untriaged entries to triage" if new else ""))
+            return 0
+        untriaged = [x for x in xfail.values() if x.category == "untriaged"]
+        if untriaged:
+            print(f"{len(untriaged)} untriaged entries in {a.xfail.name}")
         if failed:
             print(f"replay with: --seed {seed}")
         return 1 if failed else 0

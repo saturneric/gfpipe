@@ -197,7 +197,13 @@ python3 tests/run.py build/linux-x86_64/stage/gfpipe-linux-x86_64/gfpipe \
 - **Seeds.** Each run prints its seed, and `--seed N` replays the same
   generated cases. CI uses the run number as the seed.
 - **Expected failures.** `tests/xfail.txt` lists cases expected to fail, one
-  per line: the case name, then the reason.
+  per line: `NAME CATEGORY: REASON`, where the category is `bug` (breaks
+  gfpipe's own policy or a security property), `rfc` (breaks RFC 9580),
+  `compat` (differs from gpg) or `gap` (a feature gfpipe lacks); `CATEGORY~`
+  allows the case to pass too. A listed case that passes fails the run, and a
+  name that is no case stops it. `--write-xfail` rewrites the file from a
+  run: passing entries go, new failures come in as `untriaged`, to be given a
+  category by hand. `--xfail-build TEXT` names the build in its header.
 - **Build variables.** `GFPIPE_SKIP_TESTS=1` skips the suite;
   `GFPIPE_TEST_TIER` and `GFPIPE_TEST_SEED` set its tier and seed.
 

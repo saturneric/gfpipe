@@ -45,9 +45,67 @@ class Case:
     posix: bool = False
     # The RFC 9580 section (or other source) a case checks, for the report.
     ref: str = ""
+    # The case's result depends on the seed (mutation fuzzing): its failures
+    # are never recorded as expected ones automatically.
+    seeded: bool = False
 
 
 REGISTRY: list[Case] = []
+
+
+# --- expected failures -----------------------------------------------------------
+
+XFAIL_CATEGORIES = ("bug", "rfc", "compat", "gap", "untriaged")
+
+
+@dataclasses.dataclass
+class XFail:
+    """One line of tests/xfail.txt: NAME CATEGORY[~]: REASON.
+
+    bug     gfpipe breaks its own policy or a security property
+    rfc     gfpipe misses an RFC 9580 requirement (the reason cites it)
+    compat  gfpipe differs from gpg where a caller or gnupg's DETAILS
+            depends on it (the reason names which)
+    gap     a caller needs something gfpipe does not offer
+    untriaged  written by --write-xfail for a new failure; never committed
+    A ~ after the category lets the case pass too (a result that differs
+    between platforms or legs), without failing the run.
+    """
+    name: str
+    category: str
+    reason: str
+    may_pass: bool = False
+
+
+class XFailError(ValueError):
+    pass
+
+
+def parse_xfail(text: str) -> dict:
+    out = {}
+    for no, line in enumerate(text.splitlines(), 1):
+        line = line.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        name, _, rest = line.strip().partition(" ")
+        cat, colon, reason = rest.strip().partition(":")
+        may_pass = cat.endswith("~")
+        cat = cat.rstrip("~")
+        if not colon or cat not in XFAIL_CATEGORIES or not reason.strip():
+            raise XFailError(f"xfail line {no}: want 'NAME CATEGORY: REASON' with CATEGORY "
+                             f"one of {', '.join(XFAIL_CATEGORIES)}: {line.strip()[:120]}")
+        if name in out:
+            raise XFailError(f"xfail line {no}: {name} listed twice")
+        out[name] = XFail(name, cat, reason.strip(), may_pass)
+    return out
+
+
+def format_xfail(entries: dict, header: list) -> str:
+    lines = list(header)
+    order = {c: i for i, c in enumerate(XFAIL_CATEGORIES)}
+    for x in sorted(entries.values(), key=lambda x: (order[x.category], x.name)):
+        lines.append(f"{x.name} {x.category}{'~' if x.may_pass else ''}: {x.reason}")
+    return "\n".join(lines) + "\n"
 
 
 def case(name: str, **kw) -> Callable:
@@ -176,11 +234,14 @@ class Session:
         finally:
             ctx.cleanup()
         if c.name in self.xfail:
-            reason = self.xfail[c.name]
+            x = self.xfail[c.name]
             if status == "FAIL":
-                status, detail = "XFAIL", f"{reason}: {detail}"
+                status, detail = "XFAIL", f"{x.category}: {x.reason}: {detail}"
             elif status == "PASS":
-                status, detail = "XPASS", f"expected to fail ({reason}) but passed"
+                if x.may_pass:
+                    ctx.note(f"passed, though listed as expected to fail ({x.category}~)")
+                else:
+                    status, detail = "XPASS", f"expected to fail ({x.category}: {x.reason}) but passed"
         return Outcome(c, status, detail, time.monotonic() - start, tuple(ctx.notes))
 
     def run(self, cases: list[Case], jobs: int, verbose: bool, out=sys.stdout) -> list[Outcome]:
@@ -222,6 +283,14 @@ def summarize(outcomes: list[Outcome], out=sys.stdout) -> int:
             skips[o.detail] = skips.get(o.detail, 0) + 1
     for reason, n in sorted(skips.items()):
         print(f"  skipped {n}: {reason}", file=out)
+    xcats: dict[str, int] = {}
+    for o in outcomes:
+        if o.status == "XFAIL":
+            cat = o.detail.split(":", 1)[0]
+            xcats[cat] = xcats.get(cat, 0) + 1
+    if xcats:
+        print("  expected failures: " + ", ".join(f"{k} {v}" for k, v in sorted(xcats.items())),
+              file=out)
     slow = sorted(outcomes, key=lambda o: -o.seconds)[:10]
     if slow and slow[0].seconds >= 1:
         print("\n== slowest", file=out)
