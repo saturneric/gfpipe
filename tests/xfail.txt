@@ -113,3 +113,9 @@ vectors/sequoia/sqv-revoked-key_retired-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signa
 vectors/sequoia/sqv-revoked-key_retired-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
 vectors/sequoia/sqv-revoked-superseded-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
 vectors/sequoia/sqv-revoked-superseded-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+
+# --- go-crypto, GopenPGP and openpgp.js vectors.
+vectors/go-crypto/json-curve448rfc9580 rfc: RFC 9580 5.5.3: the checksum covers the stored X448 secret, but rPGP checks it against the clamped scalar and refuses a valid key
+vectors/go-crypto/json-p384 rfc: RFC 9580 5.2.3.2: an ECDSA P-384 signature over a 256-bit hash is reported good; the hash must be at least 384 bits
+vectors/go-crypto/recipient-unspecified compat: a PKESK with the wildcard key ID is not tried against the secret keys; gpg decrypts it (RFC 9580 5.1)
+vectors/go-crypto/expired-cross-sig rfc: RFC 9580 5.2.3.18: a signing subkey whose primary key binding signature had expired when it signed is still accepted (gpg accepts it too)
