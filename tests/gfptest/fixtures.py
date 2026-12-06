@@ -18,7 +18,7 @@ from typing import Optional, Sequence
 
 from . import pgp
 from .core import Fail
-from .tools import ToolError, Tools
+from .tools import Gpg, ToolError, Tools
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 VECTORS = HERE / "vectors"
@@ -89,6 +89,7 @@ class Fixtures:
         self.gfp = gfp
         self.log = log
         self.keys: dict = {}
+        self.extras: dict = {}
         self.demo_keys: dict = {}
 
     # --- keys -----------------------------------------------------------------
@@ -144,6 +145,96 @@ class Fixtures:
             k.gpg_public = True
             k.gpg_secret = in_main == "secret"
         return k
+
+    # --- extra keys, made on first use ------------------------------------------
+
+    # name: (primary algo, [(subkey algo, usage, expiry)], primary usage,
+    #        primary expiry, faked time, extra gpg options)
+    EXTRA = {
+        "p384": ("nistp384", [("nistp384", "encr", "never")], "sign", "never", None, ()),
+        "p521": ("nistp521", [("nistp521", "encr", "never")], "sign", "never", None, ()),
+        "bp256": ("brainpoolP256r1", [("brainpoolP256r1", "encr", "never")], "sign", "never", None, ()),
+        "bp384": ("brainpoolP384r1", [("brainpoolP384r1", "encr", "never")], "sign", "never", None, ()),
+        "bp512": ("brainpoolP512r1", [("brainpoolP512r1", "encr", "never")], "sign", "never", None, ()),
+        "k256": ("secp256k1", [("secp256k1", "encr", "never")], "sign", "never", None, ()),
+        "dsa": ("dsa2048", [("elg2048", "encr", "never")], "sign", "never", None, ()),
+        "rsa4k": ("rsa4096", [("rsa4096", "encr", "never")], "sign", "never", None, ()),
+        "rsa1k": ("rsa1024", [("rsa1024", "encr", "never")], "sign", "never", None, ()),
+        "ed448": ("ed448", [("cv448", "encr", "never")], "sign", "never", None,
+                  ("--compliance", "gnupg")),
+        # Made in 2020 to expire a day later.
+        "expired": ("ed25519", [("cv25519", "encr", "never")], "sign", "1d",
+                    "20200101T000000!", ()),
+        # Primary for certification only; signing and encryption subkeys
+        # made in 2020 that expired a day later.
+        "subexp": ("ed25519", [("ed25519", "sign", "1d"), ("cv25519", "encr", "1d")], "cert",
+                   "never", "20200101T000000!", ()),
+        # Self-signatures with SHA-1, made before and after gfpipe's SHA-1
+        # cut-off of 2023-02-01.
+        "sha1-2022": ("rsa3072", [("rsa3072", "encr", "never")], "sign", "never",
+                      "20220601T000000!", ("--cert-digest-algo", "SHA1", "--digest-algo", "SHA1")),
+        "sha1-2024": ("rsa3072", [("rsa3072", "encr", "never")], "sign", "never",
+                      "20240601T000000!", ("--cert-digest-algo", "SHA1", "--digest-algo", "SHA1")),
+        # Certification-only primary with separate signing and encryption subkeys.
+        "certonly": ("ed25519", [("ed25519", "sign", "never"), ("cv25519", "encr", "never")],
+                     "cert", "never", None, ()),
+        # Made in 2020 and never expiring, for back-dated signatures.
+        "old2020": ("ed25519", [("cv25519", "encr", "never")], "sign", "never",
+                    "20200101T000000!", ()),
+        # An RSA key that can sign and has no encryption subkey.
+        "rsasign": ("rsa3072", [], "sign", "never", None, ()),
+    }
+
+    _extra_lock = threading.Lock()
+
+    def extra(self, name: str) -> Key:
+        """An extra key from EXTRA, made the first time a case asks for it:
+        runs that never ask do not pay for it. ToolError if gpg cannot make
+        it."""
+        with self._extra_lock:
+            if name in self.extras:
+                return self.extras[name]
+            algo, subs, usage, expire, faked, opts = self.EXTRA[name]
+            gpg = self.tools.gpg
+            if not gpg:
+                raise ToolError("the extra keys are made with gpg")
+            email = f"{name}@example.org"
+            uid = f"{name.capitalize()} <{email}>"
+            sec = self.dir / f"x-{name}.sec"
+            cert = self.dir / f"x-{name}.cert"
+            # Made in a home of its own, which no case reads, then imported
+            # into the shared one while no other gpg runs (see tools.Gpg).
+            maker = Gpg(gpg.exe, self.dir)
+            try:
+                maker.run(*opts, "--quick-gen-key", uid, algo, usage, expire, faked_time=faked)
+                colons = maker.run("--with-colons", "--list-secret-keys", f"={uid}").out.decode()
+                fpr = next(l.split(":")[9] for l in colons.splitlines() if l.startswith("fpr:"))
+                for sub, sub_usage, sub_exp in subs:
+                    maker.run(*opts, "--quick-add-key", fpr, sub, sub_usage, sub_exp,
+                              faked_time=faked)
+                colons = maker.run("--with-colons", "--list-secret-keys", fpr).out.decode()
+                fprs = [l.split(":")[9] for l in colons.splitlines() if l.startswith("fpr:")]
+                sec.write_bytes(maker.run(*opts, "--export-secret-keys", fpr).out)
+                cert.write_bytes(maker.run(*opts, "--export", fpr).out)
+            finally:
+                maker.close()
+            with gpg.writing():
+                gpg.run(*opts, "--import", sec)
+            version = 5 if len(fpr) == 64 else 4
+            k = Key(name, fpr, version, "gpg", sec, cert, None, gpg_secret=True,
+                    gpg_public=True, in_main="", email=email, fprs=fprs)
+            # Kept apart from self.keys, which other cases iterate meanwhile.
+            self.extras[name] = k
+            return k
+
+    def extra_pack(self, *names: str, public: bool = False) -> str:
+        """A package of the named extra keys (secret, or with public=True
+        their certificates only). PackRefused if gfpack-make refuses them."""
+        keys = [self.extra(n) for n in names]
+        pack = ("xpub-" if public else "x-") + "+".join(names)
+        if pack not in self.gfp.packages:
+            self.package(pack, [k.cert if public else k.sec for k in keys])
+        return pack
 
     def build(self) -> None:
         t = self.tools

@@ -5,6 +5,7 @@ and real git signing and verifying commits and tags, crossed with real gpg.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shlex
 import subprocess
@@ -70,8 +71,14 @@ class Repo:
         self.git("config", "gpg.program", program)
 
     def git(self, *args, check_rc=True, input=b""):
-        p = subprocess.run([self.ctx.tools.git, *args], cwd=self.dir, env=self.env, input=input,
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+        # A git that may start gpg on the shared home holds it like Gpg.run.
+        gpg = self.ctx.tools.gpg
+        hold = gpg.reading() if gpg and self.env.get("GNUPGHOME") == str(gpg.home) \
+            else contextlib.nullcontext()
+        with hold:
+            p = subprocess.run([self.ctx.tools.git, *args], cwd=self.dir, env=self.env,
+                               input=input, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               timeout=600)
         if check_rc and p.returncode != 0:
             raise Fail(f"git {' '.join(args)} failed ({p.returncode}): {p.stderr.decode(errors='replace')[-500:]}")
         return p

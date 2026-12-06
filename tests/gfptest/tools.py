@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import pathlib
 import shutil
 import subprocess
 import tempfile
+import threading
 from typing import Optional, Sequence
 
 
@@ -38,8 +40,58 @@ def _run(argv, input: bytes = b"", env=None, check: bool = True, timeout: float 
     return d
 
 
+class _SharedLock:
+    """Many readers or one writer, writers first; the writer's own thread
+    may read while it writes."""
+
+    def __init__(self):
+        self._cond = threading.Condition()
+        self._readers = 0
+        self._writer: Optional[int] = None
+        self._waiting = 0
+
+    @contextlib.contextmanager
+    def shared(self):
+        me = threading.get_ident()
+        if self._writer == me:
+            yield
+            return
+        with self._cond:
+            while self._writer is not None or self._waiting:
+                self._cond.wait()
+            self._readers += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._readers -= 1
+                self._cond.notify_all()
+
+    @contextlib.contextmanager
+    def exclusive(self):
+        with self._cond:
+            self._waiting += 1
+            while self._writer is not None or self._readers:
+                self._cond.wait()
+            self._waiting -= 1
+            self._writer = threading.get_ident()
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._writer = None
+                self._cond.notify_all()
+
+
 class Gpg:
-    """gpg with a private home of its own."""
+    """gpg with a private home of its own.
+
+    Cases share the home and run gpg at once. gpg replaces its keyring
+    file by renaming, so a gpg that reads while another writes can find no
+    keyring at all ("keydb_search failed: No such file or directory").
+    Every run therefore holds the home's lock shared, and whatever changes
+    the keyring while cases run holds it with writing().
+    """
 
     def __init__(self, exe: str, root: pathlib.Path):
         self.exe = exe
@@ -54,6 +106,15 @@ class Gpg:
         self.env = dict(os.environ, GNUPGHOME=str(self.home), LC_ALL="C", TZ="UTC")
         out = _run([exe, "--version"]).out.decode()
         self.version = tuple(int(x) for x in out.split()[2].split(".")[:2])
+        self._lock = _SharedLock()
+
+    def reading(self):
+        """Hold the home for a gpg started some other way (by git)."""
+        return self._lock.shared()
+
+    def writing(self):
+        """Hold the home alone, to change the keyring while cases run."""
+        return self._lock.exclusive()
 
     def run(self, *args, input: bytes = b"", passphrase: Optional[str] = "",
             check: bool = True, cwd=None, faked_time: Optional[str] = None) -> Done:
@@ -64,7 +125,8 @@ class Gpg:
         if passphrase is not None:
             argv += ["--pinentry-mode", "loopback", "--passphrase", passphrase]
         argv += [str(a) for a in args]
-        return _run(argv, input=input, env=self.env, check=check, cwd=cwd)
+        with self._lock.shared():
+            return _run(argv, input=input, env=self.env, check=check, cwd=cwd)
 
     def verify(self, sig_or_msg: pathlib.Path, data: Optional[pathlib.Path] = None) -> Done:
         args = ["--status-fd", "1", "--verify", str(sig_or_msg)]

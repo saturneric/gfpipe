@@ -37,6 +37,14 @@ status/verify/sig-id compat: no SIG_ID line; gpg writes one before GOODSIG
 status/verify/text-signature-class compat: VALIDSIG field 9 says 00 for a text (0x01) signature
 status/verify/validsig-fpr-when-only-issuer-keyid compat: VALIDSIG field 1 is the 16-digit key ID when the signature names no issuer fingerprint
 
+# --- results reported as forgeries that are not.
+algo/key/bp256/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
+algo/key/bp384/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
+algo/key/bp512/unsupported-is-errsig compat: a valid Brainpool signature, which rPGP cannot check, is reported as BADSIG instead of ERRSIG ... 4
+
 # --- message structure (rPGP).
 sq/structure/v4-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
 sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
+
+# --- what gpg callers need and gfpipe lacks.
+algo/key/unsupported-among-others gap: one secp256k1 key in a keyring makes gfpack-make refuse the whole keyring
