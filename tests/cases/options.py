@@ -329,13 +329,15 @@ def _(ctx):
 
 REFUSED = ["--import", "--gen-key", "--quick-gen-key", "--edit-key", "--delete-keys", "--recv-keys",
            "--send-keys", "--refresh-keys", "--update-trustdb", "--card-status", "--passwd",
-           "--homedir", "--keyring", "--secret-keyring", "--no-default-keyring", "--options"]
+           "--homedir", "--keyring", "--secret-keyring", "--options"]
+# --no-default-keyring is not among them: without --keyring it names no other
+# keys, and sops passes it with every call (caller/sops/encrypt-decrypt).
 
 
 @case("opt/refused/key-management-and-keyrings")
 def _(ctx):
     for opt in REFUSED:
-        value = [] if opt in ("--update-trustdb", "--card-status", "--no-default-keyring") else ["x"]
+        value = [] if opt in ("--update-trustdb", "--card-status") else ["x"]
         r = ctx.gfp.run(opt, *value, "-b", "-u", ctx.fx.key("ed").fpr, input=DATA)
         check(r.rc == 2 and not r.out, f"{opt}: {r.describe()}")
         check(opt.encode() in r.err, f"{opt}: the message does not name the option: {r.err[-200:]!r}")
