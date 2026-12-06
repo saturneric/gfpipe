@@ -269,14 +269,15 @@ def summarize(outcomes: list[Outcome], out=sys.stdout) -> int:
     """Print the report; return the number of failures (FAIL and XPASS)."""
     groups: dict[str, dict[str, int]] = {}
     for o in outcomes:
-        g = o.case.name.split("/", 1)[0]
+        parts = o.case.name.split("/")
+        g = "/".join(parts[:2]) if parts[0] == "vectors" and len(parts) > 2 else parts[0]
         groups.setdefault(g, {}).setdefault(o.status, 0)
         groups[g][o.status] += 1
     print("\n== summary", file=out)
     for g in sorted(groups):
         counts = groups[g]
         parts = [f"{k.lower()} {counts[k]}" for k in ("PASS", "FAIL", "XFAIL", "XPASS", "SKIP") if counts.get(k)]
-        print(f"  {g:14} {', '.join(parts)}", file=out)
+        print(f"  {g:22} {', '.join(parts)}", file=out)
     skips: dict[str, int] = {}
     for o in outcomes:
         if o.status == "SKIP":

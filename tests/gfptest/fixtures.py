@@ -75,7 +75,10 @@ def read_key_material(path: pathlib.Path) -> bytes:
     while pgp.is_armored(text):
         out += pgp.dearmor(text)
         end = text.find(b"-----END PGP")
-        text = text[text.find(b"\n", end) + 1:]
+        nl = text.find(b"\n", end) if end >= 0 else -1
+        if nl < 0:  # the last block, without a final line end
+            break
+        text = text[nl + 1:]
     return out
 
 

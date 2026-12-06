@@ -1,0 +1,43 @@
+name	op	input	keys	passphrase	expect	output	flags
+enc-v1seipd-mdc	decrypt	vectors/enc_v1seipd_mdc.pgp	keys/key1.asc	123456	decrypt	file:vectors/payload.txt	-
+enc-v2seipd-ocb	decrypt	vectors/enc_v2seipd_ocb.pgp	aux/aux_v6.asc	123456	decrypt	file:vectors/payload.txt	-
+enc-multi-recipient-key1	decrypt	vectors/enc_multi_recipient.pgp	keys/key1.asc	123456	decrypt	file:vectors/payload.txt	-
+enc-multi-recipient-key2-public	decrypt	vectors/enc_multi_recipient.pgp	keys/key2.asc	123456	notdecrypted	-	note=key2 is a public certificate only
+enc-multi-recipient-key3-public	decrypt	vectors/enc_multi_recipient.pgp	keys/key3.asc	123456	notdecrypted	-	note=key3 is a public certificate only
+enc-multi-recipient-list	listonly	vectors/enc_multi_recipient.pgp	keys/key1.asc	-	any	-	-
+enc-multi-recipient-wrong-key	decrypt	vectors/enc_multi_recipient.pgp	aux/aux_v6.asc	123456	notdecrypted	-	-
+enc-symmetric-v1	decrypt	vectors/enc_symmetric_v1.pgp	-	123456	decrypt	file:vectors/payload.txt	-
+enc-symmetric-v2	decrypt	vectors/enc_symmetric_v2.pgp	-	123456	decrypt	file:vectors/payload.txt	-
+enc-symmetric-wrong-passphrase	decrypt	vectors/enc_symmetric_v1.pgp	-	1234567	notdecrypted	-	-
+enc-sed-tag9	decrypt	vectors/enc_sed_tag9.pgp	keys/key1.asc	123456	notdecrypted	-	ref=RFC 9580 5.7
+enc-sed-tag9-default	default	vectors/enc_sed_tag9.pgp	keys/key1.asc	123456	notdecrypted	-	ref=RFC 9580 5.7
+pkesk-no-seipd	decrypt	vectors/pkesk_no_seipd.pgp	keys/key1.asc	123456	notdecrypted	-	-
+sig-good-detached	detached	vectors/sig_good_detached.sig+vectors/payload.txt	aux/aux_good.asc	-	good:B455DBFFB8D10C58B811AA9FB07187521D00B577	-	-
+sig-good-cleartext	verify	vectors/sig_good_cleartext.asc	aux/aux_good.asc	-	good:B455DBFFB8D10C58B811AA9FB07187521D00B577	-	-
+sig-good-inline-v6	verify	vectors/sig_good_inline_v6.pgp	aux/aux_v6.asc	-	good:E9DA68AA3A7DF09223BA9516B63B216CA1DAD2D99810D474164302D1D34E412A	file:vectors/payload.txt	-
+sig-v6-detached	detached	vectors/sig_v6_detached.sig+vectors/payload.txt	aux/aux_v6.asc	-	good:E9DA68AA3A7DF09223BA9516B63B216CA1DAD2D99810D474164302D1D34E412A	-	-
+sig-sha1-detached	detached	vectors/sig_sha1_detached.sig+vectors/payload.txt	aux/aux_sha1.asc	-	notgood	-	ref=GpgFrontend weak hashes
+sig-expired	detached	vectors/sig_expired.sig+vectors/payload.txt	aux/aux_expired.asc	-	expkeysig	-	note=made while the key was valid: EXPKEYSIG (the upstream manifest says invalid)
+sig-revokedkey	detached	vectors/sig_revokedkey.sig+vectors/payload.txt	aux/aux_revoked.asc	-	revkeysig	-	-
+sig-revokedkey-cert-before-revocation	detached	vectors/sig_revokedkey.sig+vectors/payload.txt	aux/aux_revoked_before.asc	-	good	-	-
+sig-bad-mutated	detached	vectors/sig_bad_mutated.sig+vectors/payload.txt	aux/aux_good.asc	-	bad	-	-
+sig-no-key	detached	vectors/sig_good_detached.sig+vectors/payload.txt	-	-	nokey	-	-
+two-signer	verify	vectors/two_signer.pgp	aux/aux_good.asc,aux/aux_v6.asc	-	good:B455DBFFB8D10C58B811AA9FB07187521D00B577+E9DA68AA3A7DF09223BA9516B63B216CA1DAD2D99810D474164302D1D34E412A	file:vectors/payload.txt	-
+sig-two-signer-cleartext	verify	vectors/sig_two_signer_cleartext.asc	aux/aux_good.asc,aux/aux_v6.asc	-	good:B455DBFFB8D10C58B811AA9FB07187521D00B577+E9DA68AA3A7DF09223BA9516B63B216CA1DAD2D99810D474164302D1D34E412A	-	-
+sig-strong-weak-same-key	detached	vectors/sig_strong_weak_same_key.sig+vectors/payload.txt	aux/aux_good.asc,aux/aux_sha1.asc	-	onegood	-	ref=GpgFrontend B2
+sig-two-same-issuer-one-valid	detached	vectors/sig_two_same_issuer_one_valid.sig+vectors/payload.txt	aux/aux_good.asc	-	onegood:B455DBFFB8D10C58B811AA9FB07187521D00B577	-	ref=GpgFrontend B4
+sig-inline-compressed	verify	vectors/sig_inline_compressed.pgp	aux/aux_sha1.asc	-	good:01BB973D0D42A8342456C59D99EE1C3EB10DAF4F	file:vectors/payload.txt	ref=GpgFrontend B5
+forged-revocation-ignored	detached	vectors/sig_good_detached.sig+vectors/payload.txt	aux/aux_forged_revocation.asc	-	good:B455DBFFB8D10C58B811AA9FB07187521D00B577	-	ref=GpgFrontend B7
+garbage-verify	verify	vectors/garbage.bin	-	-	refused	-	-
+garbage-decrypt	decrypt	vectors/garbage.bin	-	-	refused	-	-
+empty-verify	verify	vectors/empty.bin	-	-	refused	-	-
+empty-decrypt	decrypt	vectors/empty.bin	-	-	refused	-	-
+truncated-armor-verify	verify	vectors/truncated_armor.asc	aux/aux_good.asc	-	refused	-	-
+truncated-armor-decrypt	decrypt	vectors/truncated_armor.asc	keys/key1.asc	123456	refused	-	-
+corrupt-crc	decrypt	vectors/corrupt_crc.asc	keys/key1.asc,keys/key2.asc,keys/key3.asc	123456	any	-	ref=RFC 9580 6.1 (CRC may be ignored)
+key1	keys	keys/key1.asc	-	-	pack-ok	-	-
+key2	keys	keys/key2.asc	-	-	pack-ok	-	-
+key3	keys	keys/key3.asc	-	-	pack-ok	-	-
+aux-v6	keys	aux/aux_v6.asc	-	-	pack-ok	-	-
+okc-secret	keys	openkeychain/okc_ecc_secret.asc	-	-	pack-ok	-	ref=OpenKeychain 6.0.4, S2K usage 255
+okc-backup	decrypt	openkeychain/okc_ecc_backup.sec.pgp	-	5541-7236-3044-3393-3075-9707-6125-3434-7582	decrypt	-	ref=OpenKeychain backup (Passphrase-Format header)
