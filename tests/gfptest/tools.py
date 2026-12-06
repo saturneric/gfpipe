@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The reference implementations: GnuPG (gpg) and Sequoia (sq), and git."""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+from typing import Optional, Sequence
+
+
+class ToolError(RuntimeError):
+    pass
+
+
+class Done:
+    def __init__(self, argv, rc, out, err):
+        self.argv, self.rc, self.out, self.err = argv, rc, out, err
+
+    @property
+    def ok(self) -> bool:
+        return self.rc == 0
+
+    def text(self) -> str:
+        return self.err.decode("utf-8", "replace")
+
+
+def _run(argv, input: bytes = b"", env=None, check: bool = True, timeout: float = 300,
+         cwd=None) -> Done:
+    p = subprocess.run(argv, input=input, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       env=env, timeout=timeout, cwd=cwd)
+    d = Done(argv, p.returncode, p.stdout, p.stderr)
+    if check and p.returncode != 0:
+        raise ToolError(f"{' '.join(map(str, argv))[:300]} failed ({p.returncode}): "
+                        f"{d.text()[-800:]}")
+    return d
+
+
+class Gpg:
+    """gpg with a private home of its own."""
+
+    def __init__(self, exe: str, root: pathlib.Path):
+        self.exe = exe
+        # Short, so gpg-agent's socket path stays within the limit.
+        base = None if os.name == "nt" else "/tmp"
+        self.home = pathlib.Path(tempfile.mkdtemp(prefix="gfpt-gpg-", dir=base))
+        os.chmod(self.home, 0o700)
+        (self.home / "gpg.conf").write_text("trust-model always\nno-auto-key-retrieve\n")
+        (self.home / "gpg-agent.conf").write_text("allow-loopback-pinentry\n")
+        self.env = dict(os.environ, GNUPGHOME=str(self.home), LC_ALL="C", TZ="UTC")
+        out = _run([exe, "--version"]).out.decode()
+        self.version = tuple(int(x) for x in out.split()[2].split(".")[:2])
+
+    def run(self, *args, input: bytes = b"", passphrase: Optional[str] = "",
+            check: bool = True, cwd=None) -> Done:
+        argv = [self.exe, "--batch", "--yes", "--no-tty", "--quiet"]
+        if passphrase is not None:
+            argv += ["--pinentry-mode", "loopback", "--passphrase", passphrase]
+        argv += [str(a) for a in args]
+        return _run(argv, input=input, env=self.env, check=check, cwd=cwd)
+
+    def verify(self, sig_or_msg: pathlib.Path, data: Optional[pathlib.Path] = None) -> Done:
+        args = ["--status-fd", "1", "--verify", str(sig_or_msg)]
+        if data is not None:
+            args.append(str(data))
+        return self.run(*args, check=False)
+
+    def close(self) -> None:
+        gpgconf = shutil.which("gpgconf")
+        if gpgconf:
+            _run([gpgconf, "--kill", "all"], env=self.env, check=False)
+        shutil.rmtree(self.home, ignore_errors=True)
+
+
+class Sq:
+    """sq without a home: every key and certificate is given as a file."""
+
+    def __init__(self, exe: str):
+        self.exe = exe
+        out = _run([exe, "version"]).err.decode() + _run([exe, "version"]).out.decode()
+        self.version = out.split("\n", 1)[0]
+        self.env = dict(os.environ, LC_ALL="C", TZ="UTC")
+
+    def run(self, *args, input: bytes = b"", check: bool = True,
+            password_file: Optional[pathlib.Path] = None) -> Done:
+        argv = [self.exe, "--home=none", "--batch"]
+        if password_file is not None:
+            argv += ["--password-file", str(password_file)]
+        argv += [str(a) for a in args]
+        return _run(argv, input=input, env=self.env, check=check)
+
+
+class Tools:
+    def __init__(self, root: pathlib.Path, required: Sequence[str]):
+        self.paths = {t: shutil.which(t) for t in ("gpg", "sq", "git")}
+        missing = [t for t in required if not self.paths.get(t)]
+        if missing:
+            raise ToolError(f"required tools not found: {', '.join(missing)}")
+        self.gpg = Gpg(self.paths["gpg"], root) if self.paths["gpg"] else None
+        self.sq = Sq(self.paths["sq"]) if self.paths["sq"] else None
+        self.git = self.paths["git"]
+
+    def have(self, tool: str) -> bool:
+        return bool(self.paths.get(tool))
+
+    def close(self) -> None:
+        if self.gpg:
+            self.gpg.close()
