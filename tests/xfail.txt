@@ -76,4 +76,9 @@ sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compres
 
 # --- what gpg callers need and gfpipe lacks.
 algo/key/unsupported-among-others gap: one secp256k1 key in a keyring makes gfpack-make refuse the whole keyring
+caller/gopass/encrypt gap: --no-auto-check-trustdb, which gopass always passes, is an unknown option
+caller/maven/version-banner gap: --version does not start with "gpg (GnuPG) X.Y.Z", which maven-gpg-plugin parses
+caller/mutt/textmode-signature-survives-crlf compat: --textmode is ignored: signatures are binary (0x00) and break when MIME turns line ends into CRLF
+caller/python-gnupg/version gap: --list-config, which python-gnupg runs to learn the version, is an unknown option
+caller/sops/encrypt-decrypt gap: sops passes --no-default-keyring and --trusted-key; gfpipe refuses the first
 opt/ignored/max-output gap: --max-output is accepted and ignored: the whole plaintext is written
