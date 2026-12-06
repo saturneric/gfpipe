@@ -11,6 +11,8 @@ structure or integrity is broken.
 
 from __future__ import annotations
 
+import threading
+
 from gfptest import pgp
 from gfptest.core import Skip, add_case, case, check, check_eq
 from gfptest.fixtures import VECTORS, read_key_material
@@ -347,10 +349,19 @@ RPGP_ENCRYPTED = {
 }
 
 
-def _rpgp_case(name, why):
-    def body(ctx):
+_bob_lock = threading.Lock()
+
+
+def _bob_package(ctx):
+    """rPGP's Bob in a package of his own, made once for every case using it."""
+    with _bob_lock:
         if "rpgp-bob" not in ctx.gfp.packages:
             ctx.fx.package("rpgp-bob", ctx.fx._write_all("bob", [read_key_material(RP / "bob.sec.asc")]))
+
+
+def _rpgp_case(name, why):
+    def body(ctx):
+        _bob_package(ctx)
         r = C.gfp_decrypt(ctx, (RP / f"{name}.asc").read_bytes(), pack="rpgp-bob", to_file=True)
         expect_not_decrypted(r, why)
         check(not r.out_path.exists(), f"{why}: -o left a file behind")
@@ -365,8 +376,7 @@ for _n, _w in RPGP_ENCRYPTED.items():
 
 @case("sq/encrypted/compression-quine", security=True, ref="rpgp quine.out")
 def _(ctx):
-    if "rpgp-bob" not in ctx.gfp.packages:
-        ctx.fx.package("rpgp-bob", ctx.fx._write_all("bob", [read_key_material(RP / "bob.sec.asc")]))
+    _bob_package(ctx)
     for args in (["-d"], ["--verify"], []):
         f = ctx.write("quine.out", (RP / "quine.out").read_bytes())
         r = ctx.gfp.run(*args, f, pack="rpgp-bob", timeout=60)

@@ -10,8 +10,10 @@ v6 keys); sq is handed key and certificate files.
 from __future__ import annotations
 
 import dataclasses
+import os
 import pathlib
 import subprocess
+import threading
 from typing import Optional, Sequence
 
 from . import pgp
@@ -192,17 +194,30 @@ class Fixtures:
             paths.append(p)
         return paths
 
+    _package_lock = threading.Lock()
+
     def package(self, name: str, keys, pin: Optional[str] = None) -> pathlib.Path:
-        pack = self.dir / f"{name}.gfpack"
-        keyf = self.dir / f"{name}.gfkey"
-        argv = self.gfpack_make + (["--pin", pin] if pin else []) + \
-            [str(pack), str(keyf)] + [str(k) for k in keys]
-        p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
-        if p.returncode != 0:
-            raise ToolError(f"gfpack-make {name} failed: {p.stderr.decode(errors='replace')}")
-        key = None if pin else keyf.read_text().strip()
-        self.gfp.packages[name] = (pack, key)
-        return pack
+        """The package `name` of `keys`, made once: cases running in parallel
+        that ask for the same package share it. It is written under another
+        name and renamed into place, so a gfpipe that has a package mapped
+        never sees its file change underneath it."""
+        with self._package_lock:
+            if name in self.gfp.packages:
+                return self.gfp.packages[name][0]
+            pack = self.dir / f"{name}.gfpack"
+            keyf = self.dir / f"{name}.gfkey"
+            tmp_pack = self.dir / f".{name}.gfpack.tmp"
+            tmp_key = self.dir / f".{name}.gfkey.tmp"
+            argv = self.gfpack_make + (["--pin", pin] if pin else []) + \
+                [str(tmp_pack), str(tmp_key)] + [str(k) for k in keys]
+            p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+            if p.returncode != 0:
+                raise ToolError(f"gfpack-make {name} failed: {p.stderr.decode(errors='replace')}")
+            os.replace(tmp_pack, pack)
+            os.replace(tmp_key, keyf)
+            key = None if pin else keyf.read_text().strip()
+            self.gfp.packages[name] = (pack, key)
+            return pack
 
     # --- lookups --------------------------------------------------------------
 
