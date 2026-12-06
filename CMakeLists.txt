@@ -174,4 +174,34 @@ endif()
 
 install(TARGETS gfpipe RUNTIME DESTINATION bin)
 
+# --- Test tools ---------------------------------------------------------------
+# gfpack-make writes key packages for tests/run.py. It links the same engine
+# with the same toolchain, so it runs wherever gfpipe runs (under qemu-user
+# for another architecture). It is never installed or shipped, and gfpipe is
+# built the same with or without it.
+option(GFPIPE_BUILD_TEST_TOOLS "Build gfpack-make for the test suite" OFF)
+if(GFPIPE_BUILD_TEST_TOOLS)
+  add_executable(gfpack-make
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/tools/gfpack_make.cpp"
+    "${GF_PIPE_DIR}/PipeHost.cpp")
+  target_compile_definitions(gfpack-make PRIVATE HAS_RUST_SUPPORT)
+  target_include_directories(gfpack-make PRIVATE "${GF_SOURCE_DIR}/src")
+  target_compile_features(gfpack-make PRIVATE cxx_std_17)
+  target_link_libraries(gfpack-make PRIVATE gf_rust)
+  if(WIN32)
+    target_link_libraries(gfpack-make PRIVATE advapi32)
+  elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|FreeBSD")
+    target_link_libraries(gfpack-make PRIVATE ${CMAKE_DL_LIBS})
+  elseif(APPLE)
+    target_link_libraries(gfpack-make PRIVATE
+      "-framework Security" "-framework CoreFoundation")
+  endif()
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT APPLE)
+    target_link_options(gfpack-make PRIVATE -static-libstdc++ -static-libgcc)
+  endif()
+  if(MINGW)
+    target_link_options(gfpack-make PRIVATE -static)
+  endif()
+endif()
+
 message(STATUS "gfpipe ${GF_VERSION} from ${GF_SOURCE_DIR} (${GF_VERSION_COMMIT})")
