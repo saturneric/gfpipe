@@ -71,8 +71,10 @@ or gfpipe's policy says otherwise (noted in the row's `note=`):
   `signed-1-sha1-neal` is SHA-1 and `signed-1-dsa` and the v3
   `detached-dsa-v3` are DSA: not good by gfpipe's policy. In
   `signed-1-notarized-by-ed25519` both one-pass packets have the nested flag
-  set, so the ed25519 signature notarizes the signed message (RFC 9580 5.4).
-  Sequoia counts two good signatures.
+  set, so the ed25519 signature encloses the signed message. Sequoia counts
+  two good signatures, and gpg reports the ed25519 one bad; RFC 9580 (5.4,
+  10.3) does not say what such a signature is computed over, so it is
+  expected `errsig`: it cannot be checked.
 - **Cleartext signatures**: `parse/stream.rs` `verifier()` and `armor.rs`
   `cleartext_signed_message`. Output is not compared, because the framework
   drops the final line end.

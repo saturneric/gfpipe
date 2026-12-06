@@ -21,6 +21,8 @@ expect      good[:FPR[+FPR...]]  every signature good; with FPRs, made by
                                  exactly those keys (primary or subkey)
             onegood:FPR   exactly one good signature, by FPR; others not good
             expkeysig, revkeysig, expsig, bad, nokey
+            errsig        a signature that cannot be checked (ERRSIG), none
+                          bad, exit 2
             notgood       no good signature, whatever else
             decrypt       decrypts (and output matches)
             notdecrypted  does not decrypt: no DECRYPTION_OKAY, no output
@@ -42,12 +44,12 @@ import pathlib
 from typing import Optional
 
 OPS = ("verify", "detached", "decrypt", "listonly", "default", "keys")
-EXPECT = ("good", "onegood", "expkeysig", "revkeysig", "expsig", "bad", "nokey", "notgood", "decrypt",
+EXPECT = ("good", "onegood", "expkeysig", "revkeysig", "expsig", "bad", "nokey", "errsig", "notgood", "decrypt",
           "notdecrypted", "refused", "pack-ok", "pack-refused", "any")
 # Expectations that refuse something: a fake that accepts everything fails
 # them. pack-refused is not among them: --self-check fakes gfpipe, not
 # gfpack-make, so no fake could fail it.
-REJECTING = ("revkeysig", "expsig", "bad", "nokey", "notgood", "notdecrypted", "refused")
+REJECTING = ("revkeysig", "expsig", "bad", "nokey", "errsig", "notgood", "notdecrypted", "refused")
 
 
 class ManifestError(ValueError):

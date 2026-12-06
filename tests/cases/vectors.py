@@ -125,6 +125,9 @@ def _run(ctx, v: V.Vector):
     elif e == "nokey":
         check(r.rc == 2 and (r.has("NO_PUBKEY") or r.has("ERRSIG")) and not r.has("GOODSIG"),
               f"want no key; {r.describe()}")
+    elif e == "errsig":
+        check(r.rc == 2 and r.has("ERRSIG") and not r.has("BADSIG"),
+              f"want a signature that cannot be checked, none bad; {r.describe()}")
     elif e == "notgood":
         check(not (r.rc == 0 and r.has("GOODSIG")) and not r.has("GOODSIG") and not r.has("EXPKEYSIG"),
               f"accepted what it must reject; {r.describe()}")
