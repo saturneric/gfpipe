@@ -91,3 +91,15 @@ vectors/gnupg/issue5120-key-0 compat: an Ed25519 secret MPI with leading zero oc
 vectors/rpgp/signature-unknown-versions-ignored rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
 vectors/rpgp/signature-unknown-versions-ignored-2 rfc: RFC 9580 5.2.5: a signature of unknown version must be ignored; gfpipe reports it unverifiable and exits 2
 vectors/openpgp-interop/msg-gnupg-v1-002-decrypt gap: no ElGamal decryption, and gfpack-make cannot read the stub DSA/ElGamal secret key
+vectors/sequoia/enc-brainpoolP256r1 gap: no ECDH decryption over Brainpool curves
+vectors/sequoia/enc-brainpoolP384r1 gap: no ECDH decryption over Brainpool curves
+vectors/sequoia/enc-brainpoolP512r1 gap: no ECDH decryption over Brainpool curves
+vectors/sequoia/enc-elg gap: no ElGamal decryption (RFC 9580 12.6 still allows decrypting)
+vectors/sequoia/signed-1-notarized-by-ed25519 rfc: RFC 9580 5.4: a nested one-pass signature (notarization) is checked as if it covered only the literal data: BADSIG
+vectors/sequoia/sqv-bad-subkey bug: the signature is matched to an unbound copy of the subkey in another certificate and reported BADSIG from the wrong key
+vectors/sequoia/sqv-revoked-key_retired-f0-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/sequoia/sqv-revoked-superseded-f0-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/sequoia/sqv-revoked-key_retired-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/sequoia/sqv-revoked-key_retired-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/sequoia/sqv-revoked-superseded-f1-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
+vectors/sequoia/sqv-revoked-superseded-f2-t1-t2 rfc: RFC 9580 5.2.3.31: a signature from before a soft revocation is REVKEYSIG, exit 1
