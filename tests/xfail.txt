@@ -76,3 +76,4 @@ sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compres
 
 # --- what gpg callers need and gfpipe lacks.
 algo/key/unsupported-among-others gap: one secp256k1 key in a keyring makes gfpack-make refuse the whole keyring
+opt/ignored/max-output gap: --max-output is accepted and ignored: the whole plaintext is written

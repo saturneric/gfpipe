@@ -276,6 +276,25 @@ def rsa_parts(ctx, name: str = "rsa") -> RsaParts:
     return RsaParts(k)
 
 
+def gfp_named(ctx, argv0: str):
+    """gfpipe started under another name (a symlink, or a copy on Windows):
+    its messages carry that name, as callers that grep for 'gpg:' expect."""
+    import os
+    import shutil as _sh
+    from gfptest import proc
+    d = ctx.tmp / "bin"
+    d.mkdir(exist_ok=True)
+    target = d / (argv0 + (".exe" if os.name == "nt" else ""))
+    if not target.exists():
+        if os.name == "nt":
+            _sh.copy(ctx.gfp.exe, target)
+        else:
+            target.symlink_to(os.path.abspath(ctx.gfp.exe))
+    g = proc.Gfpipe(str(target), ctx.gfp.emulator, ctx.gfp.root, ctx.gfp.timeout)
+    g.packages = ctx.gfp.packages
+    return g
+
+
 # --- message shapes ---------------------------------------------------------------
 
 def packets(data: bytes) -> list:
