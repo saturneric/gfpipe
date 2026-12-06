@@ -166,15 +166,44 @@ gfpipe:
 - crashes, hangs or exceeds its memory budget
 - disagrees with the other two implementations
 
-| Group | What it checks |
-|-------|----------------|
-| `rfc9580` | RFC 9580 (OpenPGP v6): the Appendix A vectors; what gfpipe writes (v6 signatures, salts, SEIPD v2, no CRC on v6 armor); what it must accept or reject when reading |
-| `interop` | signing and encryption in both directions with gpg and sq, over many payloads, keys, algorithms and modes |
-| `git` | git's exact `gpg.program` command lines and the status lines git reads, with real git |
-| `gnupg` | GnuPG's own regression vectors (`tests/vectors/gnupg`) |
-| `sq` | message-structure, armor, cleartext and signature attacks in the style of Sequoia's tests, built with sq at test time; rPGP's attack vectors |
-| `robust` | every truncation and seeded mutations of signed and encrypted messages; compression bombs, deep nesting, huge packets |
-| `cli`, `keypack` | options, files and pipes, passphrases; finding the key package; damaged, truncated and bit-flipped packages |
+Each case belongs to a group, the first part of its name:
+
+- `rfc9580`: RFC 9580 (OpenPGP v6). The Appendix A vectors; what gfpipe
+  writes (v6 signatures, salts, SEIPD v2, no CRC on v6 armor); what it
+  must accept or reject when reading.
+- `interop`: signing and encryption in both directions with gpg and sq,
+  over many payloads, keys, algorithms and modes.
+- `git`: git's exact `gpg.program` command lines and the status lines git
+  reads, with real git.
+- `gnupg`: GnuPG's own regression vectors (`tests/vectors/gnupg`).
+- `sq`: message-structure, armor, cleartext and signature attacks in the
+  style of Sequoia's tests, built with sq at test time; rPGP's attack
+  vectors.
+- `robust`: every truncation and seeded mutations of signed and encrypted
+  messages; compression bombs, deep nesting, huge packets.
+- `cli`, `keypack`: options, files and pipes, passphrases; finding the key
+  package; damaged, truncated and bit-flipped packages.
+- `status`: the status lines callers parse, field by field against
+  GnuPG's `doc/DETAILS`; injection of status lines through file names,
+  user IDs, notations and arguments.
+- `attack`: published attacks rebuilt packet by packet: signature-type
+  confusion, Ed25519 malleability, planted subkeys, MDC and RSA-padding
+  tampering, small-order points, Argon2 parameters, path traversal
+  through the literal file name.
+- `algo`: every key, hash, cipher and S2K gpg can make, in four
+  directions, against gfpipe's algorithm policy.
+- `keystate`: expired, revoked (hard and soft, before and after),
+  flag-restricted, back-signature and SHA-1 bound keys.
+- `opt`, `caller`: signer and recipient options, export, parsing, refused
+  and ignored gpg options; the exact command lines of pass, mutt, rpm,
+  Gradle, Maven, twine, debsign, git-crypt, duplicity, python-gnupg,
+  gopass, sops and aerc.
+- `vectors`: vendored vectors from GpgFrontend, rPGP, GnuPG, Sequoia, RNP,
+  go-crypto, GopenPGP, OpenPGP.js, Google End-to-End's openpgp-interop
+  and the OpenPGP interoperability test suite, each described by a
+  `MANIFEST.tsv` (see `tests/vectors/README.md`).
+- `craft`: self-tests of the packet builder (`tests/gfptest/craft.py`)
+  the attack cases use: correctly made packets must be accepted.
 
 Each security case states the safe behaviour. `tests/run.py --self-check`
 runs them against two fake gfpipes, one that accepts everything and one that
