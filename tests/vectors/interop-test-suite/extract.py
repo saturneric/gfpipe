@@ -699,6 +699,14 @@ OVERRIDES = {
         "not, and gpg keeps the key revoked: REVKEYSIG"),
 }
 
+# Rows whose Argon2 asks for 2 GiB (m = 2^21 KiB): run alone, and refused by
+# a 32-bit gfpipe (the bigmem flag of tests/gfptest/vectors.py).
+BIGMEM = {
+    "argon2-encrypted-seipdv1-message.aes-128",
+    "argon2-encrypted-seipdv1-message.aes-192",
+    "argon2-encrypted-seipdv1-message.aes-256",
+}
+
 
 # Suite files another source in tests/vectors already vendors, byte for
 # byte: rows use that copy instead of a second one.
@@ -1115,6 +1123,8 @@ class Extractor:
             if r["name"] in OVERRIDES:
                 r["expect"], r["note"] = OVERRIDES[r["name"]]
             flags = [] if r["quick"] else ["full"]
+            if r["name"] in BIGMEM:
+                flags.append("bigmem")
             flags.append("ref=" + r["ref"])
             if r["note"]:
                 flags.append("note=" + r["note"])

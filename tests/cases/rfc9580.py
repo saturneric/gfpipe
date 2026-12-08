@@ -21,7 +21,7 @@ import base64
 from gfptest import pgp
 from gfptest.core import Fail, Skip, add_case, case, check, check_eq
 from gfptest.fixtures import VECTORS
-from gfptest.proc import (expect_bad, expect_decrypted, expect_good,
+from gfptest.proc import (expect_argon2_refused, expect_bad, expect_decrypted, expect_good,
                           expect_not_decrypted, expect_not_good, expect_refused)
 
 from . import common as C
@@ -98,14 +98,19 @@ def _(ctx):
     expect_decrypted(C.gfp_decrypt(ctx, vec("a8-x25519-aead-ocb.asc"), pack="rfc9580"), HELLO, "A.8")
 
 
-@case("rfc9580/appendix-a/a8-with-locked-a5-key", ref="RFC 9580 A.5, A.8, 3.7.1.4")
+# A.5's key is locked with Argon2 m = 2^21 KiB (2 GiB), as are A.12's
+# messages: more than a 32-bit gfpipe can address, so it must refuse them.
+@case("rfc9580/appendix-a/a8-with-locked-a5-key", bigmem=True, ref="RFC 9580 A.5, A.8, 3.7.1.4")
 def _(ctx):
     r = C.gfp_decrypt(ctx, vec("a8-x25519-aead-ocb.asc"), pack="rfc9580-locked",
                       passphrase="correct horse battery staple")
+    if ctx.gfp.address_bits == 32:
+        expect_argon2_refused(r, "A.8 with the Argon2-locked A.5 key, 32-bit")
+        return
     expect_decrypted(r, HELLO, "A.8 with the Argon2-locked A.5 key")
 
 
-@case("rfc9580/appendix-a/a5-wrong-passphrase", security=True, ref="RFC 9580 A.5")
+@case("rfc9580/appendix-a/a5-wrong-passphrase", security=True, bigmem=True, ref="RFC 9580 A.5")
 def _(ctx):
     r = C.gfp_decrypt(ctx, vec("a8-x25519-aead-ocb.asc"), pack="rfc9580-locked",
                       passphrase="incorrect horse battery staple")
@@ -123,8 +128,13 @@ SYMMETRIC = [
 def _sym_case(fname, label, aead):
     sect = {"a9": "A.9", "a10": "A.10", "a11": "A.11"}.get(fname.split("-")[0], "A.12")
 
+    bigmem = sect == "A.12"
+
     def decrypts(ctx):
         r = C.gfp_decrypt(ctx, vec(fname + ".asc"), passphrase="password")
+        if bigmem and ctx.gfp.address_bits == 32:
+            expect_argon2_refused(r, f"{sect} {label}, 32-bit")
+            return
         expect_decrypted(r, HELLO, f"{sect} {label}")
 
     def wrong(ctx):
@@ -132,9 +142,9 @@ def _sym_case(fname, label, aead):
         expect_not_decrypted(r, f"{sect} with a wrong passphrase")
         check(HELLO not in r.out, "plaintext released with a wrong passphrase")
 
-    add_case(f"rfc9580/appendix-a/{fname}", decrypts, ref=f"RFC 9580 {sect}")
+    add_case(f"rfc9580/appendix-a/{fname}", decrypts, bigmem=bigmem, ref=f"RFC 9580 {sect}")
     add_case(f"rfc9580/appendix-a/{fname}-wrong-passphrase", wrong, security=True,
-             ref=f"RFC 9580 {sect}")
+             bigmem=bigmem, ref=f"RFC 9580 {sect}")
     if aead is not None:
         def reported(ctx):
             r = C.gfp_decrypt(ctx, vec(fname + ".asc"), passphrase="password")

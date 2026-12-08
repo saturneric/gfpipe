@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import dataclasses
+import functools
 import itertools
 import os
 import pathlib
@@ -125,6 +126,23 @@ class Gfpipe:
         self.packages: dict = {}  # name -> (path, key text or None)
         # An empty directory to run in, so nothing beside gfpipe is found.
         self.run_dir = pathlib.Path(tempfile.mkdtemp(prefix="run-", dir=root))
+
+    @functools.cached_property
+    def address_bits(self) -> int:
+        """32 for a 32-bit gfpipe (ELF class or PE machine), else 64."""
+        try:
+            with open(self.exe, "rb") as fh:
+                head = fh.read(4096)
+        except OSError:
+            return 64
+        if head[:4] == b"\x7fELF":
+            return 32 if head[4] == 1 else 64
+        if head[:2] == b"MZ" and len(head) >= 0x40:
+            pe = int.from_bytes(head[0x3C:0x40], "little")
+            if head[pe:pe + 4] == b"PE\0\0":
+                machine = int.from_bytes(head[pe + 4:pe + 6], "little")
+                return 32 if machine in (0x14C, 0x1C4) else 64  # i386, ARMv7
+        return 64
 
     def can_limit_memory(self) -> bool:
         return sys.platform.startswith("linux") and not self.emulator and bool(shutil.which("prlimit"))
@@ -282,6 +300,16 @@ def expect_not_decrypted(r: Result, what: str = "") -> None:
     pre = f"{what}: " if what else ""
     if r.rc == 0 or r.has("DECRYPTION_OKAY") or r.has("GOODMDC"):
         raise Fail(f"{pre}decrypted what it must refuse; {r.describe()}")
+
+
+def expect_argon2_refused(r: Result, what: str = "") -> None:
+    """A 32-bit gfpipe and Argon2 with 2 GiB, more than it can address: a
+    clean refusal (a panic already fails in run) that says why."""
+    expect_not_decrypted(r, what)
+    expect_refused(r, what)
+    if b"argon2" not in r.err.lower():
+        pre = f"{what}: " if what else ""
+        raise Fail(f"{pre}refused without naming Argon2; {r.describe()}")
 
 
 def expect_refused(r: Result, what: str = "", output: bool = False) -> None:

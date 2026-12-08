@@ -10,7 +10,7 @@ import shutil
 from gfptest import vectors as V
 from gfptest.core import Fail, add_case, check
 from gfptest.fixtures import VECTORS, PackRefused, read_key_material, split_keys
-from gfptest.proc import expect_good
+from gfptest.proc import expect_argon2_refused, expect_good
 
 ALL = V.load_all(VECTORS)
 
@@ -107,6 +107,9 @@ def _run(ctx, v: V.Vector):
         shutil.copyfile(first, local)
         r = ctx.gfp.run(*pw, local.name, pack=pack, cwd=ctx.tmp)
     e = v.expect
+    if v.bigmem and ctx.gfp.address_bits == 32 and e in ("good", "expkeysig", "decrypt"):
+        expect_argon2_refused(r, "Argon2 with 2 GiB, 32-bit")
+        return
     if e == "good":
         _check_signatures(v, r)
     elif e == "onegood":
@@ -157,5 +160,6 @@ def _run(ctx, v: V.Vector):
 
 for _v in ALL:
     add_case(_v.case_name, lambda ctx, v=_v: _run(ctx, v), tier=_v.tier, posix=_v.posix,
-             needs=_v.needs, ref=_v.ref or f"{_v.source}/MANIFEST.tsv:{_v.line}",
+             needs=_v.needs, bigmem=_v.bigmem,
+             ref=_v.ref or f"{_v.source}/MANIFEST.tsv:{_v.line}",
              security=_v.expect in V.REJECTING)

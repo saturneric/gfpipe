@@ -63,9 +63,9 @@ symmetric-encryption-algorithm-support-ocb-seipdv2.blowfish	decrypt	data/message
 symmetric-encryption-algorithm-support-ocb-seipdv2.aes128	decrypt	vectors/82af8c2759244e33.asc	data/v6/v6-minimal-secret.key	-	decrypt	text:Encrypted using AES128-OCB.	ref=interop: Symmetric Encryption Algorithm support, OCB (SEIPDv2) / AES128
 symmetric-encryption-algorithm-support-ocb-seipdv2.aes256	decrypt	vectors/a5a7b2fd9e2da9fc.asc	data/v6/v6-minimal-secret.key	-	decrypt	text:Encrypted using AES256-OCB.	full;ref=interop: Symmetric Encryption Algorithm support, OCB (SEIPDv2) / AES256
 s2k-mechanisms.base-case	decrypt	vectors/0b7fed01a9e4aaa6.asc	-	password	decrypt	text:Hello World :)	ref=interop: S2K mechanisms / Base case
-argon2-encrypted-seipdv1-message.aes-128	decrypt	data/v6/v4skesk-argon2-aes128.pgp	-	password	decrypt	text:Hello, world!	ref=interop: Argon2 encrypted SEIPDv1 message / AES-128
-argon2-encrypted-seipdv1-message.aes-192	decrypt	data/v6/v4skesk-argon2-aes192.pgp	-	password	decrypt	text:Hello, world!	full;ref=interop: Argon2 encrypted SEIPDv1 message / AES-192
-argon2-encrypted-seipdv1-message.aes-256	decrypt	data/v6/v4skesk-argon2-aes256.pgp	-	password	decrypt	text:Hello, world!	full;ref=interop: Argon2 encrypted SEIPDv1 message / AES-256
+argon2-encrypted-seipdv1-message.aes-128	decrypt	data/v6/v4skesk-argon2-aes128.pgp	-	password	decrypt	text:Hello, world!	bigmem;ref=interop: Argon2 encrypted SEIPDv1 message / AES-128
+argon2-encrypted-seipdv1-message.aes-192	decrypt	data/v6/v4skesk-argon2-aes192.pgp	-	password	decrypt	text:Hello, world!	full;bigmem;ref=interop: Argon2 encrypted SEIPDv1 message / AES-192
+argon2-encrypted-seipdv1-message.aes-256	decrypt	data/v6/v4skesk-argon2-aes256.pgp	-	password	decrypt	text:Hello, world!	full;bigmem;ref=interop: Argon2 encrypted SEIPDv1 message / AES-256
 seip-packet-support.base-case	decrypt	vectors/0bb1d769882ae343.asc	data/certificates/bob-secret.pgp	-	decrypt	text:Encrypted using SEIP + MDC.	ref=interop: SEIP packet support / Base case
 seip-packet-support.missing-mdc	decrypt	vectors/718ada14ff10be75.asc	data/certificates/bob-secret.pgp	-	notdecrypted	-	full;ref=interop: SEIP packet support / Missing MDC
 seip-packet-support.downgrade-to-sed	decrypt	vectors/06b47feeb50b0920.asc	data/certificates/bob-secret.pgp	-	notdecrypted	-	full;ref=interop: SEIP packet support / Downgrade to SED

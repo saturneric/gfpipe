@@ -31,7 +31,8 @@ expect      good[:FPR[+FPR...]]  every signature good; with FPRs, made by
             any           anything but a crash
 output      - , text:STRING (\\n escapes), file:NAME or sha256:HEX
 flags       separated by ";": full (full tier only), posix, needs=TOOL,
-            ref=TEXT, note=TEXT; or -
+            bigmem (needs about 2 GiB: run alone; a 32-bit gfpipe must
+            refuse it cleanly), ref=TEXT, note=TEXT; or -
 Lines starting with # are comments; a first line starting with "name" is
 the header.
 """
@@ -72,6 +73,7 @@ class Vector:
     tier: str = "quick"
     posix: bool = False
     needs: tuple = ()
+    bigmem: bool = False
     ref: str = ""
     note: str = ""
     line: int = 0
@@ -154,6 +156,8 @@ def parse_manifest(path: pathlib.Path) -> list:
                     v.tier = "full"
                 elif key == "posix":
                     v.posix = True
+                elif key == "bigmem":
+                    v.bigmem = True
                 elif key == "needs":
                     v.needs = tuple(val.split("+"))
                 elif key == "ref":

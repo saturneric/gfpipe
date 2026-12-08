@@ -18,6 +18,7 @@ import random
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import traceback
 from typing import Callable, Iterable, Optional
@@ -48,6 +49,9 @@ class Case:
     # The case's result depends on the seed (mutation fuzzing): its failures
     # are never recorded as expected ones automatically.
     seeded: bool = False
+    # gfpipe needs about 2 GiB (Argon2 with m = 2^21 KiB): such cases run one
+    # at a time, and a 32-bit gfpipe must refuse them cleanly.
+    bigmem: bool = False
 
 
 REGISTRY: list[Case] = []
@@ -200,6 +204,7 @@ class Session:
         self.tier = tier
         self.keep = keep
         self.xfail = xfail
+        self.bigmem_lock = threading.Lock()
 
     def select(self, patterns: Iterable[str], security_only: bool = False) -> list[Case]:
         pats = list(patterns) or ["*"]
@@ -223,7 +228,11 @@ class Session:
             for t in c.needs:
                 if not self.tools.have(t):
                     raise Skip(f"{t} not found")
-            c.fn(ctx)
+            if c.bigmem:
+                with self.bigmem_lock:
+                    c.fn(ctx)
+            else:
+                c.fn(ctx)
             status, detail = "PASS", ""
         except Skip as e:
             status, detail = "SKIP", str(e)
