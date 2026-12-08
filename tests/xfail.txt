@@ -7,16 +7,14 @@
 # Triaged against gfpipe built from GpgFrontend e7e128e2 (2026-12-06),
 # gfpipe sha256 deff332f0f15..., tier full, seeds 1, 2, 3 and 5; updated
 # for GpgFrontend 9dc3de37, with fixes to signature checking, status lines,
-# options and key lookup, and RFC 9580 put before gpg's behaviour. What
-# is left needs rPGP, or is a case where vectors disagree and RFC 9580
-# does not decide.
+# options and key lookup, and RFC 9580 put before gpg's behaviour, and
+# for 7fcea95b, whose rPGP checks an unprotected key's checksum over the
+# octets as read. What is left needs rPGP, or is a case where vectors
+# disagree and RFC 9580 does not decide.
 
 # --- message structure (rPGP).
 sq/structure/v4-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
 sq/structure/v6-o-compressed-l-s rfc: RFC 9580 10.3: one-pass signature, compressed literal data, signature is a valid signed message; rPGP finds no signature
-
-# --- GnuPG's vectors (vectors/gnupg).
-vectors/gnupg/issue5120-key-0 compat: an Ed25519 secret MPI with leading zero octets is refused for its checksum, which matches the stored octets; gpg imports it (GnuPG issue 5120)
 
 # --- rPGP, Sequoia, sqv and RNP vectors.
 vectors/openpgp-interop/msg-gnupg-v1-002-decrypt gap: no ElGamal decryption, and gfpack-make cannot read the stub DSA/ElGamal secret key
@@ -34,6 +32,5 @@ vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.ecdsa-u
 vectors/interop-test-suite/decrypt-using-certificate-with-unknown-subkey.eddsa-unknown-curve-opaque-encoding-small gap: gfpack-make refuses a key whose extra EdDSA subkey has an unknown curve in the small opaque encoding (InvalidPacketContent)
 
 # --- go-crypto, GopenPGP and openpgp.js vectors.
-vectors/go-crypto/json-curve448rfc9580 rfc: RFC 9580 5.5.3: the checksum covers the stored X448 secret, but rPGP checks it against the clamped scalar and refuses a valid key
 vectors/go-crypto/recipient-unspecified compat: the keys are RSA-1024, which RFC 9580 12.4 forbids verifying with, so their subkey bindings cannot be checked and no subkey can decrypt; gpg decrypts it
 vectors/openpgpjs/two-passwords-gpg-fails compat: text-mode (u) literal data comes out with CRLF line ends; gpg and openpgp.js write LF, but the go-crypto, Sequoia and openpgp-interop vectors want the bytes as they are
