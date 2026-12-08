@@ -107,7 +107,7 @@ def _run(ctx, v: V.Vector):
         shutil.copyfile(first, local)
         r = ctx.gfp.run(*pw, local.name, pack=pack, cwd=ctx.tmp)
     e = v.expect
-    if v.bigmem and ctx.gfp.address_bits == 32 and e in ("good", "expkeysig", "decrypt"):
+    if v.bigmem and ctx.gfp.address_bits == 32 and e in ("good", "expkeysig", "decrypt", "decrypt-errsig"):
         expect_argon2_refused(r, "Argon2 with 2 GiB, 32-bit")
         return
     if e == "good":
@@ -140,6 +140,10 @@ def _run(ctx, v: V.Vector):
     elif e == "decrypt":
         check(r.rc == 0 and r.has("DECRYPTION_OKAY") and not r.has("DECRYPTION_FAILED"),
               f"want it decrypted; {r.describe()}")
+    elif e == "decrypt-errsig":
+        check(r.rc == 2 and r.has("DECRYPTION_OKAY") and not r.has("DECRYPTION_FAILED")
+              and r.has("ERRSIG") and not r.has("BADSIG") and not r.has("GOODSIG"),
+              f"want it decrypted, with a signature that cannot be checked; {r.describe()}")
     elif e == "notdecrypted":
         check(r.rc != 0 and not r.has("DECRYPTION_OKAY") and not r.has("GOODMDC") and not r.out,
               f"want it refused, with no output; {r.describe()}")
@@ -147,7 +151,7 @@ def _run(ctx, v: V.Vector):
             check(not (ctx.tmp / first.stem).exists(), "the default action left an output file")
     elif e == "refused":
         check(r.rc == 2 and not r.out, f"want exit 2 and no output; {r.describe()}")
-    if e in ("good", "expkeysig", "decrypt") and v.output is not None:
+    if e in ("good", "expkeysig", "decrypt", "decrypt-errsig") and v.output is not None:
         if v.op == "default":
             target = ctx.tmp / first.stem
             got = target.read_bytes() if target.exists() else b""

@@ -25,6 +25,8 @@ expect      good[:FPR[+FPR...]]  every signature good; with FPRs, made by
                           bad, exit 2
             notgood       no good signature, whatever else
             decrypt       decrypts (and output matches)
+            decrypt-errsig  decrypts (and output matches), but a signature
+                          cannot be checked (ERRSIG), none bad, exit 2
             notdecrypted  does not decrypt: no DECRYPTION_OKAY, no output
             refused       exit 2 and no output
             pack-ok, pack-refused
@@ -46,7 +48,7 @@ from typing import Optional
 
 OPS = ("verify", "detached", "decrypt", "listonly", "default", "keys")
 EXPECT = ("good", "onegood", "expkeysig", "revkeysig", "expsig", "bad", "nokey", "errsig", "notgood", "decrypt",
-          "notdecrypted", "refused", "pack-ok", "pack-refused", "any")
+          "decrypt-errsig", "notdecrypted", "refused", "pack-ok", "pack-refused", "any")
 # Expectations that refuse something: a fake that accepts everything fails
 # them. pack-refused is not among them: --self-check fakes gfpipe, not
 # gfpack-make, so no fake could fail it.

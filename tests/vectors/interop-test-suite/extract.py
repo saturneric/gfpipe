@@ -697,6 +697,15 @@ OVERRIDES = {
     "temporary-validity.cert-c-sig-t3-now": (
         "revkeysig", "the suite lifts a soft revocation by a newer self-signature, but RFC 9580 does "
         "not, and gpg keeps the key revoked: REVKEYSIG"),
+    # Success, as the suite reads it, says nothing of the signature: one with
+    # an algorithm nobody implements cannot be checked, which gpg reports as
+    # ERRSIG (exit 2) beside the plaintext.
+    "messages-with-unknown-packets.pkesk3-seipdv1-ops3-h99-literal-sig4-h99": (
+        "decrypt-errsig", "hash algorithm 99: the signature cannot be checked (ERRSIG), the "
+        "message still decrypts"),
+    "messages-with-unknown-packets.pkesk3-seipdv1-ops3-p99-literal-sig4-p99": (
+        "decrypt-errsig", "public-key algorithm 99: the signature cannot be checked (ERRSIG), "
+        "the message still decrypts"),
 }
 
 # Rows whose Argon2 asks for 2 GiB (m = 2^21 KiB): run alone, and refused by
