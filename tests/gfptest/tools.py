@@ -99,7 +99,15 @@ class Gpg:
         base = None if os.name == "nt" else "/tmp"
         self.home = pathlib.Path(tempfile.mkdtemp(prefix="gfpt-gpg-", dir=base))
         os.chmod(self.home, 0o700)
-        (self.home / "gpg.conf").write_text("trust-model always\nno-auto-key-retrieve\n")
+        # default-preference-list: gpg's own default without OCB ("A2").
+        # Upstream gnupg 2.4 and 2.5 (Homebrew's) give new keys the AEAD
+        # feature flag and then encrypt to them with OCB, the non-standard
+        # packet 20 gfpipe refuses; Debian's gnupg is patched not to. Keys
+        # without the flag get SEIPD v1 from every gnupg.
+        (self.home / "gpg.conf").write_text(
+            "trust-model always\nno-auto-key-retrieve\n"
+            "default-preference-list AES256 AES192 AES 3DES SHA512 SHA384 SHA256 SHA224 SHA1"
+            " ZLIB BZIP2 ZIP Uncompressed\n")
         # auto-expand-secmem: with many cases decrypting at once, the agent's
         # fixed secure memory runs out ("Cannot allocate memory").
         (self.home / "gpg-agent.conf").write_text("allow-loopback-pinentry\nauto-expand-secmem 0x30000\n")
