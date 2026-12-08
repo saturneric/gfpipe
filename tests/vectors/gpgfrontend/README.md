@@ -17,8 +17,9 @@ own.
 
 - `vectors/*`, from `rpgp_vectors/*`: messages and signatures;
   `UPSTREAM-MANIFEST.txt` is upstream's description of each
-- `aux/*`, from `rpgp_aux_keys/*`: the keys that made them: good, expired,
-  revoked (before and after signing), SHA-1, v6, forged revocation
+- `auxkeys/*`, from `rpgp_aux_keys/*`: the keys that made them: good,
+  expired, revoked (before and after signing), SHA-1, v6, forged revocation
+  (not `aux/`, a reserved device name on Windows)
 - `keys/key{1,2,3}.asc`, from `rpgp/key{1,2,3}.asc`: key1 is a secret key;
   key2 and key3 are public certificates only
 - `openkeychain/*`, from `openkeychain/*`: a key and a backup made by hand in
@@ -29,7 +30,7 @@ so it is not mistaken for this directory's `MANIFEST.tsv`.
 
 Every secret key uses the passphrase `123456`, except the OpenKeychain ones,
 whose passwords are in `openkeychain/UPSTREAM-MANIFEST.txt`. The keys in
-`aux/` are dated 2029: their generator sets that creation time.
+`auxkeys/` are dated 2029: their generator sets that creation time.
 
 ## How the expectations were chosen
 
@@ -40,8 +41,8 @@ upstream, or needs explaining, has a `note=` or `ref=`:
 - `sig-expired` is `expkeysig`: the signature was made while its key was
   valid, and gpg reports such a signature as EXPKEYSIG with exit 0. Upstream's
   description calls it invalid.
-- `sig-inline-compressed` is signed by `aux/aux_sha1.asc` (01BB973D…10DAF4F),
-  not by `aux_good`.
+- `sig-inline-compressed` is signed by `auxkeys/aux_sha1.asc`
+  (01BB973D…10DAF4F), not by `aux_good`.
 - Rows decrypting with key2 or key3 expect no decryption: those files hold no
   secret key.
 - `sig-sha1-detached` is not good: gfpipe treats SHA-1 data signatures as bad.
