@@ -2,51 +2,59 @@
 
 Standalone builds of **gfpipe**, GpgFrontend's command-line helper. gfpipe
 signs, verifies, encrypts and decrypts with the keys of a GpgFrontend key
-package. It is meant for pipes, scripts and git, and runs without GpgFrontend
-installed.
+package. It is made for scripts, pipes, CI pipelines and git, wherever the
+desktop app cannot run, and needs no GpgFrontend installed.
 
-gfpipe is developed in [GpgFrontend][gpgfrontend] (`src/pipe`, with its logic
-in the Rust engine under `rust/`). This repository only builds it for every
-platform and publishes the binaries as GitHub releases.
+gfpipe is not a separate OpenPGP implementation. It is developed in
+[GpgFrontend][gpgfrontend] (`src/pipe`) and runs GpgFrontend's own rPGP
+engine (`rust/`), so it has the same core, the same logic and the same
+algorithm and safety policy as GpgFrontend.
+
+GpgFrontend's main line already ships gfpipe with the app, on the platforms
+the app supports. This repository is a supplement: it builds gfpipe on its
+own for many more platforms, 32-bit ones included, tests every build and
+publishes it as a GitHub release.
 
 ## Download
 
-| Platform                | Needs      | Download                 |
-|-------------------------|------------|--------------------------|
-| Linux x86_64            | glibc 2.17 | [linux-x86_64]           |
-| Linux arm64             | glibc 2.17 | [linux-arm64]            |
-| Linux armv7 (32-bit)    | glibc 2.17 | [linux-armv7]            |
-| Linux i686 (32-bit)     | glibc 2.17 | [linux-i686]             |
-| Linux riscv64           | glibc 2.27 | [linux-riscv64]          |
-| Linux ppc64le           | glibc 2.32 | [linux-ppc64le]          |
-| Linux s390x             | glibc 2.17 | [linux-s390x]            |
-| Linux loongarch64       | glibc 2.36 | [linux-loongarch64]      |
-| Linux x86_64, musl      | any Linux  | [linux-musl-x86_64]      |
-| Linux arm64, musl       | any Linux  | [linux-musl-arm64]       |
-| Linux armv7, musl       | any Linux  | [linux-musl-armv7]       |
-| Linux i686, musl        | any Linux  | [linux-musl-i686]        |
-| Linux riscv64, musl     | any Linux  | [linux-musl-riscv64]     |
-| Linux ppc64le, musl     | any Linux  | [linux-musl-ppc64le]     |
-| Linux loongarch64, musl | any Linux  | [linux-musl-loongarch64] |
-| Windows x86_64          | Windows 10 | [windows-x86_64]         |
-| Windows arm64           | Windows 10 | [windows-arm64]          |
-| macOS universal         | macOS 11   | [macos-universal]        |
-| macOS arm64             | macOS 11   | [macos-arm64]            |
-| macOS x86_64            | macOS 11   | [macos-x86_64]           |
+Release builds start with GpgFrontend 2.3.0, the first version that has
+gfpipe. Until it is out, only the [nightly build][nightly] exists and the
+links below do not work yet: take the same file from the nightly instead.
+
+| Platform                   | Needs      | Download                 |
+| -------------------------- | ---------- | ------------------------ |
+| Linux x86_64               | glibc 2.17 | [linux-x86_64]           |
+| Linux arm64                | glibc 2.17 | [linux-arm64]            |
+| Linux armv7 (32-bit)       | glibc 2.17 | [linux-armv7]            |
+| Linux i686 (32-bit)        | glibc 2.17 | [linux-i686]             |
+| Linux riscv64              | glibc 2.27 | [linux-riscv64]          |
+| Linux ppc64le              | glibc 2.32 | [linux-ppc64le]          |
+| Linux s390x                | glibc 2.17 | [linux-s390x]            |
+| Linux loongarch64          | glibc 2.36 | [linux-loongarch64]      |
+| Linux x86_64, musl         | any Linux  | [linux-musl-x86_64]      |
+| Linux arm64, musl          | any Linux  | [linux-musl-arm64]       |
+| Linux armv7 (32-bit), musl | any Linux  | [linux-musl-armv7]       |
+| Linux i686 (32-bit), musl  | any Linux  | [linux-musl-i686]        |
+| Linux riscv64, musl        | any Linux  | [linux-musl-riscv64]     |
+| Linux ppc64le, musl        | any Linux  | [linux-musl-ppc64le]     |
+| Linux loongarch64, musl    | any Linux  | [linux-musl-loongarch64] |
+| Windows x86_64             | Windows 10 | [windows-x86_64]         |
+| Windows arm64              | Windows 10 | [windows-arm64]          |
+| macOS universal            | macOS 11   | [macos-universal]        |
+| macOS arm64                | macOS 11   | [macos-arm64]            |
+| macOS x86_64               | macOS 11   | [macos-x86_64]           |
 
 "Needs" is the oldest system each build runs on: glibc 2.17 is CentOS 7,
 Debian 8 and Ubuntu 14.04, or anything newer.
 
-These links fetch the latest release. [Nightly builds][nightly] have the same
-file names (`gfpipe-<platform>.tar.gz`, or `.zip` for Windows).
-
-File names carry no version, so the links always point at the newest build.
-The version is in the release title and in `gfpipe version`. Release builds
-start with GpgFrontend 2.3.0, the first version that has gfpipe; until then
-only nightlies exist.
+File names carry no version, so the links always fetch the newest release;
+the version is in the release title and in `gfpipe version`. The nightly has
+the same file names (`gfpipe-<platform>.tar.gz`, or `.zip` for Windows): for
+it, use `releases/download/nightly/` in place of `releases/latest/download/`.
 
 ```sh
 base=https://github.com/saturneric/gfpipe/releases/latest/download
+# the nightly: base=https://github.com/saturneric/gfpipe/releases/download/nightly
 curl -LO "$base/gfpipe-linux-x86_64.tar.gz"
 tar -xzf gfpipe-linux-x86_64.tar.gz
 ./gfpipe-linux-x86_64/gfpipe version
@@ -69,7 +77,7 @@ macOS binaries are not notarized. If you download one in a browser, run
 ## Verify
 
 Each release has a `SHA256SUMS.txt` and a GitHub build provenance
-attestation:
+attestation. Download `SHA256SUMS.txt` next to the archive, then:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS.txt
@@ -96,7 +104,8 @@ Every release attaches:
   built from
 - `SHA256SUMS.txt`
 
-The nightly notes record the GpgFrontend commit it was built from.
+The notes name the GpgFrontend commit the build came from; for the nightly,
+the next scheduled run reads it to tell whether `main` has moved.
 
 ## Building locally
 
@@ -157,6 +166,7 @@ musl builds):
 
 After the smoke test, `scripts/build.sh` runs the test suite in `tests/` on
 the binary it is about to package, under qemu-user for another architecture.
+CI does not run it for Windows yet; Windows builds get the smoke test only.
 The suite treats gfpipe as a black box: it runs the real executable and
 compares it with GnuPG (`gpg`) and Sequoia (`sq`). It fails the build when
 gfpipe:
