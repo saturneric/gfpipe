@@ -84,8 +84,15 @@ def _(ctx):
         r = ctx.gfp.run("--verify", "--", sig.name, f.name, cwd=ctx.tmp)
         expect_good(r, f"verifying {name!r}")
     raw = os.fsencode(str(ctx.tmp)) + b"/latin1-\xe9.txt"
-    with open(raw, "wb") as fh:
-        fh.write(b"non-UTF-8 file name\n")
+    try:
+        with open(raw, "wb") as fh:
+            fh.write(b"non-UTF-8 file name\n")
+    except OSError as e:
+        # macOS (APFS) takes UTF-8 names only.
+        if e.errno != errno.EILSEQ:
+            raise
+        ctx.note("the file system refuses non-UTF-8 file names")
+        return
     r = ctx.gfp.run("-b", "-u", k.fpr, os.fsdecode(raw))
     check(r.rc == 0, f"non-UTF-8 file name: {r.describe()}")
 
