@@ -145,10 +145,8 @@ jobs:
           set -euo pipefail
           repo_url="https://github.com/$GITHUB_REPOSITORY"
           if [[ "$MODE" == release ]]; then
-            dl="$repo_url/releases/download/v$VERSION"
             heading="gfpipe $VERSION, from GpgFrontend v$VERSION."
           else
-            dl="$repo_url/releases/download/nightly"
             heading="gfpipe nightly $VERSION, from GpgFrontend \`$GF_REF\`. Not a release: for testing."
           fi
           {
@@ -156,31 +154,23 @@ jobs:
             echo
             echo "GpgFrontend commit: $COMMIT"
             echo
-            echo "| Platform | Download |"
-            echo "|---|---|"
-            # Every archive that was built: Linux glibc, Linux musl, Windows,
-            # macOS.
-            shopt -s nullglob
-            glibc=()
-            for f in dist/gfpipe-linux-*.tar.gz; do
-              [[ "$f" == dist/gfpipe-linux-musl-* ]] || glibc+=("$f")
-            done
-            for f in "${glibc[@]}" dist/gfpipe-linux-musl-*.tar.gz \
-                dist/gfpipe-windows-*.zip dist/gfpipe-macos-*.tar.gz; do
-              f="${f#dist/}"
-              leg="${f#gfpipe-}"
-              leg="${leg%.tar.gz}"
-              leg="${leg%.zip}"
-              echo "| $leg | [$f]($dl/$f) |"
-            done
+            echo "GpgFrontend's main line already ships gfpipe, its command-line helper, with"
+            echo "the app on the platforms the app supports. These standalone builds are a"
+            echo "supplement: they take gfpipe to more systems and to places the desktop app"
+            echo "cannot go, such as scripts, pipes, CI pipelines and git's signing program."
             echo
-            echo "- **linux-*:** glibc 2.17 or later (ppc64le: 2.32, riscv64: 2.27,"
-            echo "  loongarch64: 2.36);"
-            echo "  uses the system key store (libsecret) when present."
-            echo "- **linux-musl-*:** fully static, for any Linux (Alpine, old or minimal"
-            echo "  systems); asks for passphrases instead of using the system key store."
-            echo "- **macos-*:** macOS 11 or later. Not notarized: after a download in a"
-            echo "  browser, run \`xattr -d com.apple.quarantine gfpipe\` once."
+            echo "gfpipe is not a separate OpenPGP implementation. It runs GpgFrontend's own"
+            echo "rPGP engine and signs, verifies, encrypts and decrypts with the keys of a"
+            echo "GpgFrontend key package, with the same core, the same logic and the same"
+            echo "algorithm and safety policy as GpgFrontend."
+            echo
+            echo "Each build is a single executable that needs nothing installed, for"
+            echo "Windows, macOS and Linux on eight architectures, including 32-bit armv7"
+            echo "and i686. Every Linux and macOS build must pass a test suite that checks"
+            echo "it against GnuPG and Sequoia before it is published."
+            echo
+            echo "Pick the archive for your system below; the [table in the"
+            echo "README]($repo_url#download) says which one fits and what each needs."
             echo
             echo "### Verify"
             echo
