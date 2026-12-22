@@ -155,7 +155,7 @@ CI builds each platform as its own job (`linux-*` covers both glibc and
 musl builds):
 
 | Platform       | Runner                           | Toolchain           |
-|----------------|----------------------------------|---------------------|
+| -------------- | -------------------------------- | ------------------- |
 | linux-*        | ubuntu-24.04, debian:trixie      | zig, rustup stable  |
 | windows-x86_64 | windows-2022, MSYS2 CLANG64      | clang, MSYS2 rust   |
 | windows-arm64  | windows-11-arm, MSYS2 CLANGARM64 | clang, MSYS2 rust   |
