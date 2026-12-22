@@ -7,8 +7,9 @@
 #         -DGF_SOURCE_DIR=/path/to/GpgFrontend
 #   cmake --build build
 #
-# The target below follows GpgFrontend's src/pipe/CMakeLists.txt. When that
-# file gains or loses a source or a library, change it here too.
+# The target below follows GpgFrontend's src/pipe/CMakeLists.txt and takes the
+# platform sources from its src/plat/PlatformSources.cmake. When the former
+# changes otherwise, change it here too.
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -59,8 +60,7 @@ configure_file("${GF_SOURCE_DIR}/src/GpgFrontendBuildInfo.h.in"
 
 # --- The Rust engine ----------------------------------------------------------
 # The same Corrosion GpgFrontend pins (third_party/corrosion submodule), used
-# the same way as its third_party/CMakeLists.txt. Its build script writes
-# src/core/GFCoreRust.h into the GpgFrontend tree, which gfpipe includes.
+# the same way as its third_party/CMakeLists.txt.
 if(NOT EXISTS "${GF_SOURCE_DIR}/third_party/corrosion/CMakeLists.txt")
   message(FATAL_ERROR
     "Corrosion is missing; run: git -C ${GF_SOURCE_DIR} submodule update "
@@ -78,8 +78,11 @@ corrosion_import_crate(MANIFEST_PATH "${GF_SOURCE_DIR}/rust/Cargo.toml"
 # let unused code go; GFPIPE_RUST_OPT_LEVEL trades speed for size. panic stays
 # "unwind": the engine catches panics at its C boundary and reports them.
 set(GFPIPE_RUST_OPT_LEVEL "s" CACHE STRING "Rust opt-level for the engine (3, s or z)")
+# GFR_HEADER_DIR: where the crate's build script writes core/GFCoreRust.h, the
+# engine's C++ header; unset, it stays in cargo's own output directory.
 corrosion_set_env_vars(gf_rust
   GFR_ENGINE_VERSION=${PROJECT_VERSION}
+  GFR_HEADER_DIR=${GF_GENERATED_SOURCE_DIR}/core
   CARGO_PROFILE_RELEASE_OPT_LEVEL=${GFPIPE_RUST_OPT_LEVEL}
   CARGO_PROFILE_RELEASE_LTO=fat
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
@@ -104,27 +107,14 @@ endif()
 
 # --- gfpipe -------------------------------------------------------------------
 set(GF_PIPE_DIR "${GF_SOURCE_DIR}/src/pipe")
-set(GF_PIPE_PLATFORM_DIR "${GF_SOURCE_DIR}/src/plat")
 
 add_executable(gfpipe "${GF_PIPE_DIR}/main.cpp" "${GF_PIPE_DIR}/PipeHost.cpp")
 
-if(WIN32)
-  target_sources(gfpipe PRIVATE "${GF_PIPE_PLATFORM_DIR}/windows/WinPipeHost.cpp")
-  target_link_libraries(gfpipe PRIVATE advapi32 credui)
-elseif(APPLE)
-  target_sources(gfpipe PRIVATE
-    "${GF_PIPE_PLATFORM_DIR}/macos/MacPipeHost.cpp"
-    "${GF_PIPE_PLATFORM_DIR}/unix/UnixPipeTerminal.cpp")
-  target_link_libraries(gfpipe PRIVATE
-    "-framework Security" "-framework CoreFoundation")
-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|FreeBSD")
-  target_sources(gfpipe PRIVATE
-    "${GF_PIPE_PLATFORM_DIR}/linux/LinuxPipeHost.cpp"
-    "${GF_PIPE_PLATFORM_DIR}/unix/UnixPipeTerminal.cpp")
-  target_link_libraries(gfpipe PRIVATE ${CMAKE_DL_LIBS})
-else()
-  target_sources(gfpipe PRIVATE "${GF_PIPE_PLATFORM_DIR}/common/StubPipeHost.cpp")
-endif()
+# The platform part: which files, and what they need linked, is GpgFrontend's
+# own list, so a file it adds there is built here too.
+include("${GF_SOURCE_DIR}/src/plat/PlatformSources.cmake")
+target_sources(gfpipe PRIVATE ${GF_PLATFORM_PIPE_SOURCES})
+target_link_libraries(gfpipe PRIVATE ${GF_PLATFORM_PIPE_LIBRARIES})
 
 target_compile_definitions(gfpipe PRIVATE HAS_RUST_SUPPORT)
 target_include_directories(gfpipe PRIVATE
@@ -185,7 +175,9 @@ if(GFPIPE_BUILD_TEST_TOOLS)
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/tools/gfpack_make.cpp"
     "${GF_PIPE_DIR}/PipeHost.cpp")
   target_compile_definitions(gfpack-make PRIVATE HAS_RUST_SUPPORT)
-  target_include_directories(gfpack-make PRIVATE "${GF_SOURCE_DIR}/src")
+  target_include_directories(gfpack-make PRIVATE
+    "${GF_GENERATED_SOURCE_DIR}"
+    "${GF_SOURCE_DIR}/src")
   target_compile_features(gfpack-make PRIVATE cxx_std_17)
   target_link_libraries(gfpack-make PRIVATE gf_rust)
   if(WIN32)
