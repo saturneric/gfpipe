@@ -166,7 +166,8 @@ musl builds):
 
 After the smoke test, `scripts/build.sh` runs the test suite in `tests/` on
 the binary it is about to package, under qemu-user for another architecture.
-CI does not run it for Windows yet; Windows builds get the smoke test only.
+CI does not run it for Windows and macOS x86_64; those builds get the smoke
+test only.
 The suite treats gfpipe as a black box: it runs the real executable and
 compares it with GnuPG (`gpg`) and Sequoia (`sq`). It fails the build when
 gfpipe:

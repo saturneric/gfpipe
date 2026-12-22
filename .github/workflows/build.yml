@@ -320,16 +320,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Homebrew has no binaries for Intel any more: installing gpg and sq
+          # would compile them and LLVM for hours. The test suite cannot run
+          # without them, so this build gets the smoke test only.
           - arch: x86_64
             runner: macos-15-intel
+            skip_tests: "1"
           - arch: arm64
             runner: macos-15
     runs-on: ${{ matrix.runner }}
+    # A Homebrew that compiles instead of downloading must not run for hours.
+    timeout-minutes: 60
     env:
       GF_VERSION_REF: ${{ needs.resolve.outputs.branch }}
       LEG: macos-${{ matrix.arch }}
       # For both the C++ and the Rust parts (rustc reads it too).
       MACOSX_DEPLOYMENT_TARGET: "11.0"
+      GFPIPE_SKIP_TESTS: ${{ matrix.skip_tests }}
       GFPIPE_TEST_REQUIRE: gpg,sq,git,openssl
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -353,7 +360,7 @@ jobs:
           git -C gf submodule update --init --depth 1 third_party/corrosion
           command -v ninja >/dev/null || brew install ninja
           # The test suite checks gfpipe against gpg and sq.
-          brew install gnupg sequoia-sq
+          [[ "$GFPIPE_SKIP_TESTS" == 1 ]] || brew install gnupg sequoia-sq
 
       - name: Rust toolchain key
         id: rust

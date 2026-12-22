@@ -166,8 +166,8 @@ jobs:
             echo
             echo "Each build is a single executable that needs nothing installed, for"
             echo "Windows, macOS and Linux on eight architectures, including 32-bit armv7"
-            echo "and i686. Every Linux and macOS build must pass a test suite that checks"
-            echo "it against GnuPG and Sequoia before it is published."
+            echo "and i686. Every Linux build and the macOS arm64 build must pass a test"
+            echo "suite that checks them against GnuPG and Sequoia before they are published."
             echo
             echo "Pick the archive for your system below; the [table in the"
             echo "README]($repo_url#download) says which one fits and what each needs."
