@@ -123,8 +123,8 @@ test asserts less, changed only for gfpipe's documented policy. By group:
   which rPGP supports (only ECDH over secp256k1 is refused): `pack-ok`.
 - Brainpool and unknown curves, from `test_ecdh_unknown_brainpool_*`,
   `test_unknown_ecdh_curve_oid`, `test_bp_ecdsa_*` and `test_bp_eddsa_*`:
-  the keys parse (`pack-ok`; policy only stops encryption to Brainpool ECDH
-  and refuses no Brainpool key outright).
+  the keys parse (`pack-ok`; no Brainpool key is refused outright, though
+  P-512 cannot be used).
   `test_unknown_ecdh_curve_malformed_oid` asserts an error
   (`pack-refused`).
 - adsk, carol, rsa8k, from `load_adsk_pub/_sec`, `carol.rs` and
@@ -166,8 +166,8 @@ test asserts less, changed only for gfpipe's documented policy. By group:
   `fuzz_msg_reader_fail` asserts a parse error (`refused`: exit 2, no
   output). `test_mock_pq_cert_leniency_unknown_algo_mpi` parses
   (`pack-ok`), and Bob's primary in it still verifies Bob's cleartext
-  message; `test_mock_pq_cert_leniency_{ecdsa,eddsa,ecdh}_opaque` assert
-  an error (`pack-refused`).
+  message; `test_mock_pq_cert_leniency_{ecdsa,eddsa,ecdh}_opaque` skip
+  the subkey they cannot read and keep the certificate (`pack-ok`).
 
 
 ## Left out

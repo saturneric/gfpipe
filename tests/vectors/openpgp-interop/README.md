@@ -47,7 +47,7 @@ The JSON files stay as the record of what each case expects.
   output must be `textcontent`. With a `verifyKey`, the message must also be
   signed by it: `good:<fingerprint of verifyKey's primary>`, computed from the
   key packet. gfpipe's policy turns that into `notgood` for a DSA, RSA under
-  2048 bits or Brainpool ECDSA signer, or an MD5/SHA-1/RIPEMD-160
+  2048 bits or Brainpool P-512 ECDSA signer, or an MD5/SHA-1/RIPEMD-160
   data signature (no case left in the manifest hits it; the hashes, inside the
   encrypted data, were read with `gpg --list-packets`: SHA-256 or SHA-512).
   `filename` and `timestamp` are not checked (the runner has no way to).

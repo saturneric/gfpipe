@@ -4,10 +4,9 @@
 POLICY says what gfpipe does with each kind of key, as GpgFrontend's engine
 decides it (rust/src/crypto/{encrypt,verify}.rs): RFC 9580 12.4 and 12.5
 keep sub-2048-bit RSA and DSA keys from encrypting or authorising
-signatures; ElGamal and ECDH over Brainpool cannot be encrypted to; rPGP
-has no Brainpool ECDSA and no ECDH over secp256k1, so gfpack-make refuses a
-key with a secp256k1 encryption subkey (gpg's k256); v5 keys (gpg's Ed448)
-are not OpenPGP. Those refusals are
+signatures; ElGamal cannot be encrypted to; rPGP has no Brainpool P-512 and
+no ECDH over secp256k1, so gfpack-make refuses a key with a secp256k1
+encryption subkey (gpg's k256); v5 keys (gpg's Ed448) are not OpenPGP. Those refusals are
 asserted as intended behaviour: the cases fail if gfpipe does more, or
 less, than the table says.
 
@@ -36,8 +35,8 @@ POLICY = {
     "p384": ("ok", True, True, True, True),
     "p521": ("ok", True, True, True, True),
     "rsa4k": ("ok", True, True, True, True),
-    "bp256": ("ok", False, False, False, False),
-    "bp384": ("ok", False, False, False, False),
+    "bp256": ("ok", True, True, True, True),
+    "bp384": ("ok", True, True, True, True),
     "bp512": ("ok", False, False, False, False),
     "k256": ("refused", False, False, False, False),
     "dsa": ("ok", False, False, False, False),
@@ -153,16 +152,15 @@ def _unsupported_is_errsig(ctx, name):
     check(len(e) == 1 and e[0][5] == "4", f"want ERRSIG ... 4; {r.status('ERRSIG')}")
 
 
-for _n in ("bp256", "bp384", "bp512"):
-    add_case(f"algo/key/{_n}/unsupported-is-errsig", lambda ctx, n=_n: _unsupported_is_errsig(ctx, n),
-             needs=("gpg",), ref="gnupg doc/DETAILS ERRSIG rc 4")
+add_case("algo/key/bp512/unsupported-is-errsig", lambda ctx: _unsupported_is_errsig(ctx, "bp512"),
+         needs=("gpg",), ref="gnupg doc/DETAILS ERRSIG rc 4")
 
 
 @case("algo/key/unsupported-among-others", needs=("gpg",), ref="CVE-2025-30258 class")
 def _(ctx):
     """A keyring that also holds keys gfpipe cannot use (secp256k1, v5
-    Ed448, Brainpool, DSA) still packages, and its other keys work."""
-    names = [n for n in ("k256", "ed448", "bp256", "dsa")]
+    Ed448, Brainpool P-512, DSA) still packages, and its other keys work."""
+    names = [n for n in ("k256", "ed448", "bp512", "dsa")]
     keys = [_key(ctx, n) for n in names]
     ed = ctx.fx.key("ed")
     pack = "x-mixed"

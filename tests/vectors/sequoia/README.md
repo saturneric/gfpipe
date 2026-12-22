@@ -58,7 +58,8 @@ or gfpipe's policy says otherwise (noted in the row's `note=`):
   (the unclamped Curve25519 one to `дружба`). Decryption is expected for
   ElGamal and Brainpool ECDH too. RFC 9580 12.6 forbids encrypting to ElGamal
   keys but allows decrypting with them, and Brainpool is optional (9.2).
-  gfpipe's policy only stops *encrypting* to either. gfpack-make refuses the
+  gfpipe's policy only stops *encrypting* to ElGamal; Brainpool P-512, which
+  rPGP lacks, is an expected failure. gfpack-make refuses the
   secp256k1 key, whose encryption subkey is ECDH over secp256k1
   (`pack-refused`). The `enc-to-testy*` rows follow
   `openpgp/src/packet/pkesk/v3.rs`; their plaintexts were read with `sq

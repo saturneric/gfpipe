@@ -37,9 +37,10 @@ such case has a `note=` in the manifest:
   message with its key and requires a valid signature and the given plaintext.
   Here that gives `good:<primary>` and `file:json/<name>.txt` for curve25519,
   curve448rfc9580, p256 and ed25519. The policy changes the others. RSA-1024
-  (`rsa`) and DSA/ElGamal (`dsa`) signatures are not good. Brainpool is
-  unsupported (`notgood`). The secp256k1 key has an ECDH subkey over
-  secp256k1, which rPGP lacks, so gfpack-make refuses it (`pack-refused`).
+  (`rsa`) and DSA/ElGamal (`dsa`) signatures are not good. Brainpool P-256 and
+  P-384 are good as upstream; rPGP has no P-512 (`notgood`). The secp256k1 key
+  has an ECDH subkey over secp256k1, which rPGP lacks, so gfpack-make refuses
+  it (`pack-refused`).
   The p384 and p521 messages are ECDSA signatures over SHA-256. RFC 9580
   5.2.3.2 requires a hash of at least the curve's size (512 bits for
   P-521), so the rows expect `notgood`, although go-crypto accepts them.

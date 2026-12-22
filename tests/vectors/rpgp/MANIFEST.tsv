@@ -132,6 +132,6 @@ fuzz-e2a02fea-many-ops-verify	verify	fuzz/minimized-from-e2a02fea22523e47a4d74b6
 fuzz-e2a02fea-many-ops-decrypt	decrypt	fuzz/minimized-from-e2a02fea22523e47a4d74b66bda8f455533bcfbb	bob.sec.asc	-	refused	-	full
 mock-pq-unknown-algo-subkey-key	keys	mock_pq/unknown_algo_mpi.pub.asc	-	-	pack-ok	-	-
 mock-pq-unknown-algo-subkey-verify	verify	unit-tests/cleartext-msg-01.asc	mock_pq/unknown_algo_mpi.pub.asc	-	good:D1A66E1A23B182C9980F788CFBFCC82A015E7330	-	note=Bob's primary with an algorithm-99 subkey, which is ignored
-mock-pq-ecdh-opaque-subkey-key	keys	mock_pq/ecdh_opaque_small.pub.asc	-	-	pack-refused	-	full;note=rPGP rejects the certificate (test asserts is_err)
-mock-pq-ecdsa-opaque-subkey-key	keys	mock_pq/ecdsa_opaque_small.pub.asc	-	-	pack-refused	-	note=rPGP rejects the certificate (test asserts is_err)
-mock-pq-eddsa-opaque-subkey-key	keys	mock_pq/eddsa_opaque_small.pub.asc	-	-	pack-refused	-	full;note=rPGP rejects the certificate (test asserts is_err)
+mock-pq-ecdh-opaque-subkey-key	keys	mock_pq/ecdh_opaque_small.pub.asc	-	-	pack-ok	-	full;note=rPGP skips the subkey it cannot read and keeps the certificate
+mock-pq-ecdsa-opaque-subkey-key	keys	mock_pq/ecdsa_opaque_small.pub.asc	-	-	pack-ok	-	note=rPGP skips the subkey it cannot read and keeps the certificate
+mock-pq-eddsa-opaque-subkey-key	keys	mock_pq/eddsa_opaque_small.pub.asc	-	-	pack-ok	-	full;note=rPGP skips the subkey it cannot read and keeps the certificate

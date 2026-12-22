@@ -9,9 +9,9 @@ json-p384	decrypt	json/p384.msg.asc	json/p384.key.asc	-	notgood	-	ref=RFC 9580 5
 json-p521	decrypt	json/p521.msg.asc	json/p521.key.asc	-	notgood	-	ref=RFC 9580 5.2.3.2;note=P-521 ECDSA signature over SHA-256: the RFC requires a hash of at least 512 bits (go-crypto accepts it)
 json-secp256k1-key	keys	json/secp256k1.key.asc	-	-	pack-refused	-	ref=go-crypto TestEndToEnd/DecryptPreparedMessage;note=secp256k1 keys are refused by policy
 json-ed25519	decrypt	json/ed25519.msg.asc	json/ed25519.key.asc	sun	good:864B41AE5442D3DD1B34C2871ECDF026C0245830	file:json/ed25519.txt	ref=go-crypto TestEndToEnd/DecryptPreparedMessage
-json-brainpoolp256r1	decrypt	json/brainpoolp256r1.msg.asc	json/brainpoolp256r1.key.asc	-	notgood	-	ref=go-crypto TestEndToEnd/DecryptPreparedMessage;note=Brainpool ECDSA/ECDH are unsupported by policy
-json-brainpoolp384r1	decrypt	json/brainpoolp384r1.msg.asc	json/brainpoolp384r1.key.asc	-	notgood	-	ref=go-crypto TestEndToEnd/DecryptPreparedMessage;note=Brainpool ECDSA/ECDH are unsupported by policy
-json-brainpoolp512r1	decrypt	json/brainpoolp512r1.msg.asc	json/brainpoolp512r1.key.asc	-	notgood	-	ref=go-crypto TestEndToEnd/DecryptPreparedMessage;note=Brainpool ECDSA/ECDH are unsupported by policy
+json-brainpoolp256r1	decrypt	json/brainpoolp256r1.msg.asc	json/brainpoolp256r1.key.asc	-	good:D66501E9ADB45545EF43E719042D846CDECB89A4	file:json/brainpoolp256r1.txt	ref=go-crypto TestEndToEnd/DecryptPreparedMessage
+json-brainpoolp384r1	decrypt	json/brainpoolp384r1.msg.asc	json/brainpoolp384r1.key.asc	-	good:F0FAE9924B30D354F912D624E277F6A122DB6CA6	file:json/brainpoolp384r1.txt	ref=go-crypto TestEndToEnd/DecryptPreparedMessage
+json-brainpoolp512r1	decrypt	json/brainpoolp512r1.msg.asc	json/brainpoolp512r1.key.asc	-	notgood	-	ref=go-crypto TestEndToEnd/DecryptPreparedMessage;note=rPGP has no Brainpool P-512
 signed-message-rsa1024	verify	read/signedMessage.pgp	read/testKeys1And2.pgp	-	notgood	-	ref=go-crypto openpgp/read_test.go TestSignedMessage;note=RSA-1024 and SHA-1: not good by policy
 detached-rsa1024	detached	read/detachedSignature.sig+read/signedInput.txt	read/testKeys1And2.pgp	-	notgood	-	ref=go-crypto openpgp/read_test.go TestDetachedSignature;note=RSA-1024 and SHA-1: not good by policy
 detached-dsa	detached	read/detachedSignatureDSA.sig+read/signedInput.txt	read/dsaTestKey.pgp	-	notgood	-	ref=go-crypto openpgp/read_test.go TestDetachedSignatureDSA;note=DSA: not good by policy
