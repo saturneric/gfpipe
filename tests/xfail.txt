@@ -22,6 +22,18 @@ vectors/openpgp-interop/msg-gnupg-v1-002-decrypt gap: no ElGamal decryption, and
 vectors/sequoia/enc-brainpoolP512r1 gap: no ECDH decryption over Brainpool P-512
 vectors/sequoia/enc-elg gap: no ElGamal decryption (RFC 9580 12.6 still allows decrypting)
 
+# --- temporary: bugs in GpgFrontend 2.3.0 that no release fixes yet. These lines
+# go when they start to pass (XPASS).
+vectors/interop-test-suite/rsa-key-sizes-primary-key-decryption.3k-plus-1 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-primary-key-decryption.4032 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-primary-key-decryption.4064 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-primary-key-decryption.4072 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-subkey-decryption.3k-plus-1 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-subkey-decryption.4032 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-subkey-decryption.4064 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+vectors/interop-test-suite/rsa-key-sizes-subkey-decryption.4072 bug: GpgFrontend 2.3.0 (rPGP 0.23.0) writes the secret key back with invalid MPIs when its RSA primes do not fill whole 64-bit limbs, so the packaged key cannot decrypt
+caller/mutt/encrypt-sign-decode bug: GpgFrontend 2.3.0 refuses --textmode with an inline signature (0ba937f03), which mutt's stock pgp_encrypt_sign_command uses
+
 # --- go-crypto, GopenPGP and openpgp.js vectors.
 vectors/go-crypto/recipient-unspecified compat: the keys are RSA-1024, which RFC 9580 12.4 forbids verifying with, so their subkey bindings cannot be checked and no subkey can decrypt; gpg decrypts it
 vectors/openpgpjs/two-passwords-gpg-fails compat: text-mode (u) literal data comes out with CRLF line ends; gpg and openpgp.js write LF, but the go-crypto, Sequoia and openpgp-interop vectors want the bytes as they are
