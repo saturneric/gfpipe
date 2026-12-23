@@ -450,7 +450,9 @@ jobs:
           git -C gf archive --format=tar.gz --prefix="GpgFrontend-$FILESAFE/" \
             -o "$PWD/dist/gfpipe-src-$FILESAFE.tar.gz" HEAD
           cd dist
-          sha256sum -- * | sort -k2 >SHA256SUMS.txt
+          # Not *: that can match SHA256SUMS.txt itself, which the redirection
+          # creates at the same time.
+          sha256sum -- gfpipe-* | sort -k2 >SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
